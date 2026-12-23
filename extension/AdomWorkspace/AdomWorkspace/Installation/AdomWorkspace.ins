@@ -1,0 +1,17 @@
+ClientInsFile 1.0
+
+Server
+    EditorName        = 'AdomWorkspace'
+    EditorExePath     = 'AdomWorkspace.DLL'
+    EditorDescription = 'Adom link to the connected workspace'
+    Version           = 'Version 0.1.0.0'
+    Date              = '12/23/2026'
+    HelpAboutInfo     = 'Adom workspace link. Adds no menus.'
+    Copyright         = ''
+End
+
+Command Name = 'Run'    LongSummary = 'Run a command of AdomWorkspace (Params: Cmd=<Name>|...)' End
+#if DEBUG
+Command Name = 'Reload' LongSummary = 'Reload the AdomWorkspace implementation module' End
+Command Name = 'Status' LongSummary = 'Show AdomWorkspace reload status' End
+#endif

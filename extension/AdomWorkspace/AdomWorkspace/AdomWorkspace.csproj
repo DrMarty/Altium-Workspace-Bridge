@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What Altium Designer loads. Shared sources and settings: Directory.Build.targets. -->
+  <PropertyGroup>
+    <SampleRole>Shim</SampleRole>
+    <ExtensionGuid>62022d7a-a542-4e24-b4f1-a0d138b08195</ExtensionGuid>
+  </PropertyGroup>
+</Project>

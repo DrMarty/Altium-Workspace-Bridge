@@ -328,12 +328,13 @@ def audit(args, caller):
         {"id": c["id"], "name": c["name"], "mpn": c["mpn"]} for c in tests[k][:n]]} for k in chosen], "source": source_of(lib)}
 
 
-@verb("Place a workspace component on a schematic sheet through Altium, keeping its workspace link, and check that Altium placed the right one.",
+@verb("EXPERIMENTAL. Place a workspace component on a schematic sheet through Altium, keeping its workspace link, and check that Altium placed the right one.",
       {"id": "component id, MPN or name", "sheet": "full path of the .SchDoc", "x": "mils", "y": "mils", "designator": "optional",
        "foregroundReason": "why Altium may come to the front, 10+ characters (required)", "save": "bool, default true", "workspace": "optional"},
       {"placed": "{designator, itemGuid, xMil, yMil}", "verified": "bool"},
       {"id": "INA190A1IDCKR", "sheet": "C:/proj/Main.SchDoc", "x": 3000, "y": 2000, "foregroundReason": "you asked me to add the current sensor"},
-      pitfalls=("Altium comes to the front and real clicks are used for 15-70 s.", "Altium must be signed in to the workspace."),
+      pitfalls=("Relies on altium_workspace_place, whose simulated clicks failed in both live tries on Altium Designer Develop 26 (pick_not_found, not_placed).",
+                "Altium comes to the front for 1 to 3 minutes: ask the user first.", "Altium must be signed in to the workspace."),
       related=("altium_workspace_place", "altium_sch_connect", "altium_annotate"), timeout=330, risk="write")
 def place(args, caller):
     need(args, "id", "sheet")
@@ -356,7 +357,9 @@ def place(args, caller):
     placed = r.get("placed") or {}
     if not r.get("success") or not placed:
         return fail(r.get("errorCode") or "place_failed", r.get("error") or "Altium did not report a placed part.",
-                    r.get("_hint") or "altium_state shows what Altium is doing.", component=brief(c), windowEtiquette="foreground")
+                    r.get("_hint") or "Nothing was confirmed on the sheet. Ask the user to drag the part from Altium's Components panel: search for its name.",
+                    component=brief(c), windowEtiquette="foreground",
+                    altium={k: v for k, v in r.items() if k not in ("output", "error", "errorCode", "_hint", "_timeoutHint") and len(json.dumps(v)) < 4000})
     got = (placed.get("itemGuid") or "").strip("{}").upper()
     if got != c["itemGuid"]:
         return fail("wrong_part_placed", "Altium placed a different component (item %s) from %s." % (got or "unknown", c["id"]),

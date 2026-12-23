@@ -179,7 +179,8 @@ class Bridge(unittest.TestCase):
         self.assertEqual({k.lower(): v for k, v in headers.items()}["x-adom-caller-thread"], "tests")
         self.assertTrue(self.place(success=True, output=json.dumps({"placed": good}))["verified"])
         self.assertEqual(self.place(success=True, placed={"itemGuid": guid("other")})["errorCode"], "wrong_part_placed")
-        self.assertEqual(self.place(success=False, errorCode="altium_not_running", error="x")["errorCode"], "altium_not_running")
+        r = self.place(success=False, errorCode="pick_not_found", error="x", results=["a", "b"])
+        self.assertEqual((r["errorCode"], r["altium"]["results"]), ("pick_not_found", ["a", "b"]))
 
     def test_index_changes_are_picked_up_and_the_file_is_never_written(self):
         with open(self.index, "rb") as f:

@@ -1,0 +1,47 @@
+---
+name: altium-workspace-bridge
+description: >-
+  Search, inspect and check the component library in the organisation's Altium workspace (Altium 365) through the
+  Altium on the user's PC: altiumws_* verbs. Use before sourcing or creating any part, and when asked "do we have
+  this part", "search our altium library", "which BOM lines are in our workspace", "use our workspace parts", "check
+  this design against our library", "are these parts out of date", "what uses this footprint", or "audit the library".
+---
+
+# altium-workspace-bridge
+
+```bash
+adom-bridge --ai-thread "<your thread name>" altiumws_<verb> '<json args>'
+```
+
+**Look in the workspace first.** Before sourcing, importing or drawing a part for this organisation, check whether the
+workspace already has it. A part that is there carries an approved maker and MPN, symbol and footprint.
+
+| Goal | Verb |
+|---|---|
+| Find a part by MPN, value, package or description | `altiumws_search {"query":"100nF 0402 50V X7R"}` |
+| Everything about one part | `altiumws_component {"id":"<CMP id, GUID, MPN or name>"}` |
+| Which BOM lines the workspace has | `altiumws_match_bom {"lines":[{"ref":"C1","value":"100nF 50V","package":"0402"},{"ref":"U1","mpn":"..."}]}` |
+| A design against the workspace: outdated, unlinked, missing | `altiumws_check_design {"path":"C:/proj/Board.PrjPcb"}` |
+| Types, folders, makers, parameter names | `altiumws_facets {"by":"type"}` |
+| Parts that use a footprint or symbol | `altiumws_where_used {"model":"RESC1005X40N"}` |
+| Missing datasheets, makers, supplier numbers; duplicates | `altiumws_audit {}` |
+| The .SchLib / .PcbLib behind a part | `altiumws_model_files {"id":"...","outputDir":"C:/work/lib"}` |
+| Put a part on a sheet (experimental) | `altiumws_place` |
+| Every verb, with arguments | `altiumws_describe {}` |
+
+## What to know
+
+- **Where the data comes from.** Altium's Components panel keeps an index of the whole library on the PC. The bridge reads
+  a copy, so Altium can be closed, nothing comes to the front, and the workspace cannot be changed. `source.indexUpdatedAt`
+  says how fresh it is; opening the Components panel updates it.
+- **`mpn` may come from the part choice** (`mpnSource: "partChoice"`): many passives have an approved part choice and an empty
+  MPN parameter. Use `manufacturer` + `mpn`, not the raw parameters.
+- **Ids can repeat** across components. When a call answers `ambiguous_component`, use the GUID it lists.
+- **`equivalent` is a candidate, not an approval.** It meets the ratings the line states and says nothing about ones it does
+  not. Always pass voltage, tolerance and dielectric when you know them.
+- **`check_design` reads saved files.** Save in Altium first.
+- **Live stock and price** are not in the index. Take the maker and MPN from `altiumws_component` to `adom-parts-search`.
+- **`altiumws_place` is experimental**: Altium's click-based placement failed in both live tries on Altium Designer Develop 26.
+  It never reports success without checking the placed part's GUID. If it fails, ask the user to drag the part from the
+  Components panel. It needs the user's screen for 1 to 3 minutes, so ask before using it.
+- There are no verbs that create or change workspace components.

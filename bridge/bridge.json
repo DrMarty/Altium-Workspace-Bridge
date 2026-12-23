@@ -1,0 +1,40 @@
+{
+  "manifest_version": 1,
+  "name": "altium-workspace",
+  "displayName": "Altium Workspace",
+  "version": "0.1.0",
+  "description": "Search, inspect, check and place the components of your organisation's Altium workspace library, through the Altium on this PC. Say \"altium workspace\" to the AI to reach this bridge.",
+  "author": "MartyPM",
+  "license": "MIT",
+  "spawn": {
+    "kind": "python",
+    "entrypoint": "server.py",
+    "port": 0,
+    "healthEndpoint": "/health",
+    "stopMethod": "kill",
+    "killImageName": "python.exe",
+    "persistent": true
+  },
+  "verbPrefixes": ["altiumws_"],
+  "verbs": [
+    "altiumws_status", "altiumws_readiness", "altiumws_describe", "altiumws_workspaces", "altiumws_search",
+    "altiumws_component", "altiumws_facets", "altiumws_match_bom", "altiumws_check_design", "altiumws_where_used",
+    "altiumws_model_files", "altiumws_audit", "altiumws_place", "altiumws_uninstall"
+  ],
+  "statusVerb": "altiumws_status",
+  "uninstall": "altiumws_uninstall",
+  "risk": "write",
+  "category": "EDA",
+  "tags": ["altium", "workspace", "components", "library", "sourcing"],
+  "platforms": {
+    "windows": { "supported": true },
+    "macos": { "supported": false, "reason": "Altium Designer runs on Windows only." },
+    "linux": { "supported": false, "reason": "Altium Designer runs on Windows only." }
+  },
+  "timeouts": { "default": 60, "verbs": { "place": 330 } },
+  "detect": {
+    "hostApp": "Altium Designer",
+    "paths": { "windows": ["%ProgramFiles%\\Altium\\*\\X2.EXE"] }
+  },
+  "prewarm": { "assets": [] }
+}

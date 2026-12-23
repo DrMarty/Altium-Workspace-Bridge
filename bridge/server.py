@@ -1,0 +1,450 @@
+"""Adom Bridge bridge for an Altium workspace component library: altiumws_* verbs. Standard library only."""
+import argparse
+import collections
+import json
+import os
+import re
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.request
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import schfile                                   # noqa: E402
+from library import LibraryError, Store, installations, norm_mpn   # noqa: E402
+
+with open(os.path.join(HERE, "bridge.json"), encoding="utf-8") as _f:
+    VERSION = json.load(_f)["version"]
+STORE = Store()
+VERBS = {}
+SUPPLIERS = ("mouser", "digikey", "lcsc")
+
+
+def verb(summary, input=None, output=None, example=None, hint=None, pitfalls=(), related=(), timeout=60, risk="read"):
+    def wrap(fn):
+        VERBS["altiumws_" + fn.__name__.lstrip("_")] = {
+            "fn": fn, "summary": summary, "input": input or {}, "output": output or {}, "example": example or {},
+            "hint": hint, "pitfalls": list(pitfalls), "related": ["altiumws_" + r if not r.startswith(("altium_", "adom")) else r for r in related],
+            "timeoutSeconds": timeout, "risk": risk}
+        return fn
+    return wrap
+
+
+def fail(code, message, hint, **extra):
+    return dict({"success": False, "errorCode": code, "error": message, "_hint": hint}, **extra)
+
+
+def need(args, *names):
+    for n in names:
+        if args.get(n) in (None, "", [], {}):
+            raise LibraryError("argument_required", "Missing argument: %s" % n,
+                               "altiumws_describe {\"verb\": \"...\"} lists the arguments and an example.")
+
+
+def limit_of(args, default):
+    try:
+        return max(1, min(int(args.get("limit", default)), 2000))
+    except (TypeError, ValueError):
+        raise LibraryError("bad_argument", "limit must be a whole number.", "Leave limit out for the default of %d." % default)
+
+
+def brief(c):
+    fp = next((m for m in c["models"] if m["kind"] == "footprint"), None)
+    out = {k: c[k] for k in ("id", "name", "description", "type", "manufacturer", "mpn", "value", "package", "lifecycle", "suppliers")}
+    out["footprint"] = fp["name"] if fp else None
+    out["itemGuid"] = c["itemGuid"]
+    if c["generic"]:
+        out["generic"] = True
+    return {k: v for k, v in out.items() if v not in (None, {}, "")}
+
+
+def full(c, lib):
+    out = {k: v for k, v in c.items() if not k.startswith("_")}
+    out["revisions"] = sorted(({"id": r.get("HRID"), "revisionGuid": g, "releasedAt": r.get("ReleaseDate"), "note": r.get("ReleaseNote") or None}
+                               for g, r in lib.revisions.items() if (r.get("ItemGUID") or "").upper() == c["itemGuid"]),
+                              key=lambda r: r["releasedAt"] or "")
+    if lib.info["host"]:
+        out["previewUrl"] = "https://%s/VaultExplorer.Plugins.Preview.Component/Home/Index/%s" % (lib.info["host"], c["revisionGuid"])
+    return out
+
+
+def source_of(lib):
+    return {"workspace": lib.info["name"] or lib.info["workspaceId"], "indexUpdatedAt": lib.info["indexUpdatedAt"], "components": len(lib.components)}
+
+
+def call_ab(command, args, caller, timeout):
+    """Run another Adom Bridge verb, passing on who asked."""
+    base = os.environ.get("ADOM_DIRECT_API_URL")
+    if not base:
+        try:
+            with open(os.path.join(os.path.expanduser("~"), ".adom", "direct-api-port"), encoding="utf-8") as f:
+                base = "http://" + f.read().strip()
+        except OSError:
+            raise LibraryError("adom_bridge_unreachable", "This bridge was not started by Adom Bridge, so it cannot call other verbs.",
+                               "Start it through Adom Bridge (restart_bridge).")
+    headers = {"Content-Type": "application/json", **caller}
+    if os.environ.get("ADOM_BRIDGE_TOKEN"):
+        headers["X-Adom-Bridge-Token"] = os.environ["ADOM_BRIDGE_TOKEN"]
+    req = urllib.request.Request(base.rstrip("/") + "/command", json.dumps({"command": command, "args": args}).encode(), headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            return json.load(e)
+        except ValueError:
+            raise LibraryError("adom_bridge_error", "Adom Bridge answered HTTP %d to %s." % (e.code, command), "Run %s directly to see why." % command)
+    except OSError as e:
+        raise LibraryError("adom_bridge_unreachable", "%s got no answer: %s" % (command, e),
+                           "The Altium bridge may still be working. Check altium_state before repeating the call.")
+
+
+# ---- verbs -------------------------------------------------------------------------------------
+
+@verb("Is the workspace library readable, which workspace, how fresh, how many components.",
+      output={"workspace": "string", "indexUpdatedAt": "local time of Altium's last sync", "components": "int"},
+      related=("workspaces", "search"))
+def status(args, caller):
+    return {"version": VERSION, **source_of(STORE.get(args.get("workspace"))),
+            "_hint": "Reads are from the index Altium last synced (indexUpdatedAt). Opening Altium's Components panel updates it."}
+
+
+@verb("Ready to answer? Read-only, loads nothing.", output={"ready": "bool"}, related=("status",))
+def readiness(args, caller):
+    found = installations()
+    return {"ready": bool(found), "version": VERSION, "workspacesFound": len(found),
+            "_hint": "Ready: altiumws_search." if found else "Open Altium, connect to the workspace and open the Components panel once."}
+
+
+@verb("Every verb with its arguments, reply and an example.", {"verb": "optional: one verb"}, example={"verb": "altiumws_search"})
+def describe(args, caller):
+    want = args.get("verb")
+    if want and want not in VERBS:
+        return fail("unknown_verb", "No verb named %r." % want, "Leave verb out to list them all.")
+    return {"bridge": "altium-workspace", "version": VERSION,
+            "verbs": [dict({k: v for k, v in d.items() if k != "fn"}, name=n) for n, d in VERBS.items() if not want or n == want]}
+
+
+@verb("The workspaces whose libraries Altium has synced to this PC; the first is the default.",
+      output={"workspaces": "[{workspaceId, name, host, installation, lastConnected, indexUpdatedAt}]"})
+def workspaces(args, caller):
+    return {"workspaces": [{k: v for k, v in i.items() if not k.startswith("_") and k not in ("indexFile", "installationDir")} for i in installations()],
+            "_hint": "Pass workspace (id, or part of the name or host) to any verb to use one other than the first."}
+
+
+@verb("Search the workspace's components. Every word must match; values and units are understood.",
+      {"query": "words: MPN, value and package ('100nF 0402 50V'), description", "type": "e.g. Capacitors", "folder": "part of the folder path",
+       "manufacturer": "text", "package": "chip size or footprint name", "parameters": "{name: value} that must match",
+       "hasMpn": "true: orderable parts only; false: generic parts only", "limit": "int, default 20", "workspace": "optional"},
+      {"count": "all matches", "results": "[{id, name, description, manufacturer, mpn, value, package, footprint, suppliers}]"},
+      {"query": "100nF 0402 50V X7R"}, related=("component", "place", "facets"))
+def search(args, caller):
+    lib = STORE.get(args.get("workspace"))
+    keys = ("query", "type", "folder", "manufacturer", "package", "parameters", "hasMpn")
+    if not any(args.get(k) not in (None, "", {}) for k in keys):
+        need(args, "query")
+    if args.get("parameters") is not None and not isinstance(args["parameters"], dict):
+        return fail("bad_argument", "parameters must be an object.", "Example: {\"parameters\": {\"Dielectric\": \"X7R\"}}")
+    hits = lib.search(args.get("query"), args.get("type"), args.get("folder"), args.get("manufacturer"), args.get("package"),
+                      args.get("parameters"), args.get("hasMpn"))
+    n = limit_of(args, 20)
+    hint = ("altiumws_component {id} gives everything about one; altiumws_place puts it on a sheet." if hits else
+            "Not in the workspace. Drop a word to widen the search, or source it with adom-parts-search.")
+    return {"count": len(hits), "results": [brief(c) for c in hits[:n]], "truncated": len(hits) > n, "source": source_of(lib), "_hint": hint}
+
+
+@verb("Everything about one component: parameters, approved part choice, supplier numbers, links, symbol, footprints, revisions.",
+      {"id": "CMP id, GUID, exact MPN or exact name", "workspace": "optional"},
+      {"component": "{id, name, manufacturer, mpn, mpnSource, partChoice, suppliers, links, models, parameters, revisions, ...}"},
+      {"id": "INA190A1IDCKR"}, related=("model_files", "place", "where_used"))
+def component(args, caller):
+    need(args, "id")
+    lib = STORE.get(args.get("workspace"))
+    return {"component": full(lib.find(args["id"]), lib), "source": source_of(lib)}
+
+
+@verb("What the library holds: component types, folders, manufacturers, packages and parameter names, with counts.",
+      {"by": "type | folder | manufacturer | package | parameter | lifecycle", "limit": "int, default 100", "workspace": "optional"},
+      {"values": "[{value, count}]"}, {"by": "type"}, related=("search",))
+def facets(args, caller):
+    by = args.get("by", "type")
+    if by not in ("type", "folder", "manufacturer", "package", "parameter", "lifecycle"):
+        return fail("bad_argument", "Cannot group by %r." % by, "Use type, folder, manufacturer, package, parameter or lifecycle.")
+    lib, count = STORE.get(args.get("workspace")), collections.Counter()
+    for c in lib.components:
+        count.update([k for k, v in c["parameters"].items() if v] if by == "parameter" else [c[by] or "(none)"])
+    n = limit_of(args, 100)
+    return {"by": by, "values": [{"value": v, "count": k} for v, k in count.most_common(n)], "truncated": len(count) > n, "source": source_of(lib)}
+
+
+@verb("Which lines of a BOM the workspace already has: exact MPN, near MPN, same value and size, or missing.",
+      {"lines": "[{ref, mpn, manufacturer, value, package, description}] (give what you know; ratings such as 50V, 1%, X7R in value or description)", "alternatives": "int per line, default 3", "workspace": "optional"},
+      {"summary": "{exact, near, equivalent, missing}", "lines": "[{...line, status, matches}]"},
+      {"lines": [{"ref": "C1", "value": "100nF", "package": "0402"}, {"ref": "U1", "mpn": "INA190A1IDCKR"}]},
+      hint="near and equivalent are candidates, not approvals: check them against the datasheet before using one.",
+      pitfalls=("equivalent means same value and chip size, meeting every voltage, power, tolerance and dielectric the line states. "
+                "A rating the line leaves out is not checked: put it in value or description.",), related=("check_design", "search", "adom-parts-search"))
+def match_bom(args, caller):
+    need(args, "lines")
+    lib, out, count = STORE.get(args.get("workspace")), [], collections.Counter(exact=0, near=0, equivalent=0, missing=0)
+    if not isinstance(args["lines"], list) or not all(isinstance(l, dict) for l in args["lines"]):
+        return fail("bad_argument", "lines must be a list of objects.", "Example: {\"lines\": [{\"ref\": \"U1\", \"mpn\": \"INA190A1IDCKR\"}]}")
+    n = max(1, int(args.get("alternatives", 3)))
+    for line in args["lines"]:
+        state, hits = lib.match(line)
+        count[state] += 1
+        out.append({**line, "status": state, "matchCount": len(hits), "matches": [brief(c) for c in hits[:n]]})
+    return {"summary": dict(count), "lines": out, "source": source_of(lib), "_hint": VERBS["altiumws_match_bom"]["hint"]}
+
+
+@verb("Compare a design's parts with the workspace: linked and current, linked but outdated, or not linked although the workspace has the part.",
+      {"path": "a .PrjPcb or .SchDoc on this PC", "workspace": "optional"},
+      {"summary": "{current, outdated, otherWorkspace, unknownRevision, unlinkedAvailable, unlinkedNear, unlinkedEquivalent, unlinkedMissing}",
+       "groups": "[{status, designators, part, use}]"},
+      {"path": "C:/proj/Board.PrjPcb"}, pitfalls=("Reads the saved files: unsaved edits in Altium are not seen.",), related=("match_bom", "place"))
+def check_design(args, caller):
+    need(args, "path")
+    lib = STORE.get(args.get("workspace"))
+    try:
+        parts, sheets, missing = schfile.read_design(args["path"])
+    except (OSError, ValueError) as e:
+        return fail("design_unreadable", str(e), "Give the full Windows path of a .PrjPcb or .SchDoc on this PC.")
+    if not sheets:
+        return fail("no_sheets", "The project lists no schematic sheets.", "Check the path, or pass a .SchDoc.")
+    groups, count = {}, collections.Counter()
+    for p in parts:
+        prm = {k.lower(): v for k, v in p["parameters"].items()}
+        mpn = prm.get("manufacturer part number") or prm.get("mpn")
+        use = None
+        if p["revisionGuid"]:
+            old = lib.revisions.get(p["revisionGuid"])
+            if p["revisionGuid"] in lib.by_revision:
+                state = "current"
+            elif p["itemGuid"] in lib.by_item or (old and old["ItemGUID"].upper() in lib.by_item):
+                state, use = "outdated", [lib.by_item.get(p["itemGuid"]) or lib.by_item[old["ItemGUID"].upper()]]
+            elif p["vaultGuid"] and p["vaultGuid"].replace("-", "").lower() != lib.info["workspaceId"]:
+                state = "otherWorkspace"
+            else:
+                state = "unknownRevision"
+        else:
+            found, use = lib.match({"mpn": mpn, "ref": p["designator"], "value": prm.get("value") or p["comment"],
+                                    "package": prm.get("package") or prm.get("footprint"),
+                                    "description": " ".join(filter(None, (p["comment"], prm.get("description"), prm.get("voltage"), prm.get("tolerance"), prm.get("dielectric"))))})
+            state = {"exact": "unlinkedAvailable", "near": "unlinkedNear", "equivalent": "unlinkedEquivalent", "missing": "unlinkedMissing"}[found]
+        count[state] += 1
+        g = groups.setdefault((state, mpn or p["name"], p["comment"], p["revisionGuid"]),
+                              {"status": state, "designators": [], "part": {"name": p["name"], "comment": p["comment"], "mpn": mpn,
+                                                                            "manufacturer": prm.get("manufacturer")},
+                               "use": [brief(c) for c in (use or [])[:3]]})
+        g["designators"].append(p["designator"])
+    order = ["outdated", "unknownRevision", "otherWorkspace", "unlinkedAvailable", "unlinkedNear", "unlinkedEquivalent", "unlinkedMissing", "current"]
+    return {"parts": len(parts), "sheets": [os.path.basename(s) for s in sheets], "missingSheets": missing, "summary": dict(count),
+            "groups": sorted(groups.values(), key=lambda g: (order.index(g["status"]), g["designators"][0] or "")), "source": source_of(lib),
+            "_hint": "unlinkedAvailable parts can be swapped for the workspace part in `use`. Nothing was changed."}
+
+
+@verb("Components that use a given footprint or symbol.",
+      {"model": "footprint or symbol name or id (PCC-..., SYM-...)", "limit": "int, default 50", "workspace": "optional"},
+      {"models": "matching models", "count": "int", "components": "[...]"}, {"model": "RESC1005X40N"}, related=("component",))
+def where_used(args, caller):
+    need(args, "model")
+    lib, want = STORE.get(args.get("workspace")), args["model"].strip().lower()
+    models, hits = {}, []
+    for c in lib.components:
+        found = [m for m in c["models"] if want in ((m["name"] or "").lower(), (m["id"] or "").lower())]
+        if found:
+            hits.append(c)
+            models.update({m["revisionGuid"]: {k: m[k] for k in ("kind", "id", "name", "revisionGuid")} for m in found})
+    n = limit_of(args, 50)
+    return {"models": list(models.values()), "count": len(hits), "components": [brief(c) for c in hits[:n]], "source": source_of(lib),
+            "_hint": None if hits else "Names must match exactly. altiumws_component lists a component's models."}
+
+
+@verb("The symbol and footprint libraries (.SchLib, .PcbLib) behind a component, from the files Altium has already downloaded.",
+      {"id": "component id, MPN or name", "outputDir": "optional: a folder on this PC to copy them to", "workspace": "optional"},
+      {"models": "[{kind, id, name, cached, savedTo}]"}, {"id": "INA190A1IDCKR", "outputDir": "C:/work/lib"},
+      pitfalls=("Altium only downloads a model when a part is placed or previewed: cached:false means not on this PC yet.",),
+      related=("component", "place"), risk="write")
+def model_files(args, caller):
+    need(args, "id")
+    lib = STORE.get(args.get("workspace"))
+    c, out, target = lib.find(args["id"]), [], args.get("outputDir")
+    if target and not os.path.isabs(target):
+        return fail("bad_argument", "outputDir must be a full path.", "Example: C:/work/lib")
+    for m in c["models"]:
+        if m["kind"] not in ("symbol", "footprint"):
+            continue
+        found = lib.model_file(m["revisionGuid"])
+        row = {"kind": m["kind"], "id": m["id"], "name": m["name"], "default": m["default"], "cached": bool(found)}
+        if found and target:
+            os.makedirs(target, exist_ok=True)
+            safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", "%s_%s" % (m["id"], m["name"]))
+            dest = os.path.join(target, safe + os.path.splitext(found[1])[1])
+            if os.path.exists(dest) and not args.get("overwrite"):
+                row["skipped"] = "exists: %s (pass overwrite:true to replace it)" % dest
+            else:
+                with zipfile.ZipFile(found[0]) as z, open(dest, "wb") as f:
+                    f.write(z.read(found[1]))
+                row["savedTo"] = dest
+        out.append(row)
+    return {"component": c["id"], "models": out,
+            "_hint": None if all(m["cached"] for m in out) else "Some are not on this PC. Place or preview the part in Altium once, then retry."}
+
+
+@verb("Gaps in the library: components with no maker, MPN, description, datasheet, footprint or supplier number, and duplicate MPNs.",
+      {"checks": "optional list of check names", "type": "optional component type", "folder": "optional folder", "limit": "ids per check, default 20", "workspace": "optional"},
+      {"checked": "int", "findings": "[{check, count, components}]"}, {"type": "Integrated Circuits"},
+      pitfalls=("Generic parts (no MPN by design) are counted only under missing_mpn.",), related=("facets", "component"))
+def audit(args, caller):
+    lib = STORE.get(args.get("workspace"))
+    comps = lib.search("", args.get("type"), args.get("folder"))
+    real = [c for c in comps if c["mpn"]]
+    by_mpn = collections.defaultdict(list)
+    for c in real:
+        by_mpn[norm_mpn(c["mpn"])].append(c)
+    has = lambda c, kind: any(m["kind"] == kind for m in c["models"])
+    tests = {
+        "missing_mpn": [c for c in comps if not c["mpn"]],
+        "missing_manufacturer": [c for c in real if not c["manufacturer"]],
+        "mpn_only_in_part_choice": [c for c in real if c["mpnSource"] == "partChoice"],
+        "missing_description": [c for c in real if not c["description"]],
+        "missing_datasheet": [c for c in real if not c["links"]],
+        "missing_footprint": [c for c in real if not has(c, "footprint")],
+        "missing_symbol": [c for c in real if not has(c, "symbol")],
+        "missing_supplier_number": [c for c in real if not c["suppliers"]],
+        "duplicate_mpn": [c for group in by_mpn.values() if len(group) > 1 for c in group],
+    }
+    chosen = args.get("checks") or list(tests)
+    bad = [c for c in chosen if c not in tests]
+    if bad:
+        return fail("bad_argument", "Unknown checks: %s" % ", ".join(bad), "Available: " + ", ".join(tests))
+    n = limit_of(args, 20)
+    return {"checked": len(comps), "findings": [{"check": k, "count": len(tests[k]), "components": [
+        {"id": c["id"], "name": c["name"], "mpn": c["mpn"]} for c in tests[k][:n]]} for k in chosen], "source": source_of(lib)}
+
+
+@verb("Place a workspace component on a schematic sheet through Altium, keeping its workspace link, and check that Altium placed the right one.",
+      {"id": "component id, MPN or name", "sheet": "full path of the .SchDoc", "x": "mils", "y": "mils", "designator": "optional",
+       "foregroundReason": "why Altium may come to the front, 10+ characters (required)", "save": "bool, default true", "workspace": "optional"},
+      {"placed": "{designator, itemGuid, xMil, yMil}", "verified": "bool"},
+      {"id": "INA190A1IDCKR", "sheet": "C:/proj/Main.SchDoc", "x": 3000, "y": 2000, "foregroundReason": "you asked me to add the current sensor"},
+      pitfalls=("Altium comes to the front and real clicks are used for 15-70 s.", "Altium must be signed in to the workspace."),
+      related=("altium_workspace_place", "altium_sch_connect", "altium_annotate"), timeout=330, risk="write")
+def place(args, caller):
+    need(args, "id", "sheet")
+    lib = STORE.get(args.get("workspace"))
+    c = lib.find(args["id"])
+    if len((args.get("foregroundReason") or "").strip()) < 10:
+        return fail("foreground_reason_required", "Placing a workspace part brings Altium to the front.",
+                    "Make sure the user expects it, then repeat with foregroundReason.", component=brief(c))
+    if lib.info["workspaceId"] != STORE.pick()["workspaceId"]:
+        return fail("not_the_connected_workspace", "Altium is connected to a different workspace from this component's.",
+                    "Connect Altium to it first (altium_connect_workspace).")
+    # The panel finds a part by its name; pick pins the row down when several share it.
+    req = {"query": c["name"], "pick": c["name"], "sheet": args["sheet"], **{k: args[k] for k in ("x", "y", "designator", "save") if k in args}}
+    r = call_ab("altium_workspace_place", req, caller, 320)
+    if isinstance(r.get("output"), str) and "placed" not in r:
+        try:
+            r = {**r, **json.loads(r["output"])}
+        except ValueError:
+            pass
+    placed = r.get("placed") or {}
+    if not r.get("success") or not placed:
+        return fail(r.get("errorCode") or "place_failed", r.get("error") or "Altium did not report a placed part.",
+                    r.get("_hint") or "altium_state shows what Altium is doing.", component=brief(c), windowEtiquette="foreground")
+    got = (placed.get("itemGuid") or "").strip("{}").upper()
+    if got != c["itemGuid"]:
+        return fail("wrong_part_placed", "Altium placed a different component (item %s) from %s." % (got or "unknown", c["id"]),
+                    "Delete it with altium_sch_edit {action: 'delete'}, then place it by hand from the Components panel.",
+                    placed=placed, component=brief(c), windowEtiquette="foreground")
+    return {"placed": placed, "verified": True, "component": brief(c), "windowEtiquette": "foreground",
+            "_hint": "Wire it with altium_sch_connect; altium_annotate numbers a '?' designator."}
+
+
+@verb("Called by Adom Bridge when this bridge is removed. It keeps nothing outside its own folder.")
+def uninstall(args, caller):
+    return {"removed": [], "_hint": "Nothing to clean up. Altium's own files were never changed."}
+
+
+# ---- server ------------------------------------------------------------------------------------
+
+def run(command, args, caller):
+    started = time.time()
+    entry = VERBS.get(command)
+    if not entry:
+        out = fail("unknown_verb", "No verb named %r." % command, "altiumws_describe lists the verbs.")
+    elif not isinstance(args, dict):
+        out = fail("bad_argument", "Arguments must be a JSON object.", "altiumws_describe shows an example for each verb.")
+    else:
+        try:
+            out = {"success": True, **entry["fn"](args, caller)}
+        except LibraryError as e:
+            out = fail(e.code, str(e), e.hint)
+        except Exception as e:                   # a bug must reach the caller as a reply, and the log as a traceback
+            traceback.print_exc()
+            out = fail("internal_error", "%s: %s" % (type(e).__name__, e), "This is a fault in the bridge. Report it with the call that caused it.")
+    out.setdefault("windowEtiquette", "background")
+    out["durationMs"] = round((time.time() - started) * 1000)
+    if out.get("_hint", 0) is None:
+        del out["_hint"]
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def reply(self, body, code=200):
+        data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/health":
+            n = len(installations())
+            self.reply({"ok": True, "version": VERSION, "led": "green" if n else "yellow",
+                        "summary": "ready" if n else "no workspace synced"})
+        else:
+            self.reply({"error": "not found"}, 404)
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        # Web pages cannot set this content type without a CORS preflight, which is never granted.
+        if self.path.split("?")[0] != "/command" or "application/json" not in (self.headers.get("Content-Type") or ""):
+            return self.reply({"error": "POST JSON to /command"}, 404)
+        try:
+            body = json.loads(raw or b"{}")
+            command, args = body.get("command"), body.get("args") or {}
+        except (ValueError, AttributeError):
+            return self.reply(fail("bad_request", "The request body is not a JSON object.", "Send {command, args}."), 400)
+        caller = {k: v for k, v in self.headers.items() if k.lower().startswith("x-adom-caller-")}
+        self.reply(run(command, args, caller))
+
+    def log_message(self, fmt, *a):
+        if "/health" not in (a[0] if a else ""):
+            print(time.strftime("%H:%M:%S"), fmt % a, flush=True)
+
+
+def warm():
+    try:
+        lib = STORE.get()
+        print("loaded %d components in %d ms" % (len(lib.components), lib.load_ms), flush=True)
+    except LibraryError as e:
+        print("not loaded: %s" % e, flush=True)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=0)
+    port = ap.parse_known_args()[0].port
+    server = ThreadingHTTPServer((os.environ.get("ADOM_BIND_HOST", "127.0.0.1"), port), Handler)
+    print("altium-workspace bridge %s on 127.0.0.1:%d" % (VERSION, server.server_address[1]), flush=True)
+    threading.Thread(target=warm, daemon=True).start()
+    server.serve_forever()

@@ -103,10 +103,10 @@
     <Warning Text="Could not read the .NET version Altium Designer hosts from $(_AltiumRuntimeConfig): building for $(AltiumTargetFramework). Set AltiumSystemDir (local.props) to the System folder of the installation." />
   </Target>
 
-  <!-- Adom: the module is built in Linux but loaded by Altium on Windows, so bake the Windows path in. -->
+  <!-- Adom: the module is built in Linux but loaded by Altium on Windows, so the Windows path is compiled in.
+       MSBuild on Linux flips backslashes in anything it writes, so build-extension.sh writes the source file. -->
   <Target Name="AdomWindowsModulePath" AfterTargets="AltiumHotReloadModule" Condition="'$(SampleRole)' == 'Shim' and '$(Configuration)' == 'Debug'">
-    <Error Condition="'$(AdomModulePath)' == ''" Text="Pass -p:AdomModulePath=&lt;Windows path of AdomWorkspace.Impl.dll&gt; (scripts/build-extension.sh does)." />
-    <WriteLinesToFile File="$(IntermediateOutputPath)HotReloadBuild.g.cs" Overwrite="true"
-                      Lines="namespace Altium.Designer.HotReload { internal static class HotReloadBuild { public const string ModulePath = @&quot;$(AdomModulePath)&quot;%3B } }" />
+    <Error Condition="!Exists('$(AdomModulePathSource)')" Text="Build with scripts/build-extension.sh, which supplies AdomModulePathSource." />
+    <Copy SourceFiles="$(AdomModulePathSource)" DestinationFiles="$(IntermediateOutputPath)HotReloadBuild.g.cs" />
   </Target>
 </Project>

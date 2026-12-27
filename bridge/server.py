@@ -416,12 +416,13 @@ def link_parts(args, caller):
 PROJECT_ACTIONS = {"create": ("CreateTestProject", ("description", "repository", "commit")), "checkout": ("CheckoutTestProject", ("folder",)),
                    "start": ("StartTestProject", ("folder",)), "push": ("PushTestProject", ("folder",)),
                    "commit": ("CommitTestProject", ("folder", "files", "message")), "describe": ("UpdateTestProject", ("description",)),
+                   "move": ("MoveTestProject", ("folder", "commit")),
                    "history": ("TestProjectHistory", ("folder", "file"))}
 
 
 @verb("Create a test project (ADOM-TEST-...) in the workspace, check it out, commit files to it, or change its description. Other projects are refused.",
-      {"action": "create | start | commit | push | checkout | describe | history", "name": "ADOM-TEST- plus up to 30 capitals, digits or hyphens", "vault": "workspace GUID (required)",
-       "description": "create, describe", "repository": "create: repository GUID from live_read ListProjects", "commit": "create: true to create it; otherwise a dry run",
+      {"action": "create | start | commit | push | checkout | describe | move | history", "name": "ADOM-TEST- plus up to 30 capitals, digits or hyphens", "vault": "workspace GUID (required)",
+       "description": "create, describe", "repository": "create: repository GUID from live_read ListProjects", "commit": "create, move: true to do it; otherwise a dry run",
        "folder": "start, commit, push, checkout, history: folder under %LOCALAPPDATA%\\AdomWorkspace\\test", "files": "commit: a.PrjPcb,b.SchDoc", "file": "history: one file name", "message": "commit: the comment"},
       {"result": "what Altium reported"}, pitfalls=("Read the project back (checkout into a new folder) to confirm a commit.",),
       related=("live_read",), risk="write")

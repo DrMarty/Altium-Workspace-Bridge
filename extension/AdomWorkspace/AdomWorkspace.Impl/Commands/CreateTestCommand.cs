@@ -217,7 +217,7 @@ namespace AdSamples.AdomWorkspace
             if (r.GetHRID()?.StartsWith("ADOM-TEST-") != true) throw new UserException("A replacement symbol or footprint must itself be an ADOM-TEST- item.");
         }
 
-        private static List<string> Execute(IEDMS_Vault v, IEDM_Script script, string itemGuid)
+        internal static List<string> Execute(IEDMS_Vault v, IEDM_Script script, string itemGuid)
         {
             IEDM_AsyncScriptResult result = v.ExecuteScript("Adom test", script, new TEDMS_VaultFlagSet(TEDMS_VaultFlag.edmsWait, TEDMS_VaultFlag.edmsRefreshAfterAddUpdate), null, null)
                 ?? throw new UserException("The workspace returned no result. Check whether " + itemGuid + " exists before trying again.");

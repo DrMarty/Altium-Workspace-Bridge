@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "name": "altium-workspace",
   "displayName": "Altium Workspace",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Search, inspect, check and place the components of your organisation's Altium workspace library, through the Altium on this PC. Say \"altium workspace\" to the AI to reach this bridge.",
   "author": "MartyPM",
   "license": "MIT",
@@ -19,7 +19,7 @@
   "verbs": [
     "altiumws_status", "altiumws_readiness", "altiumws_describe", "altiumws_workspaces", "altiumws_search",
     "altiumws_component", "altiumws_facets", "altiumws_match_bom", "altiumws_check_design", "altiumws_where_used",
-    "altiumws_model_files", "altiumws_audit", "altiumws_live_read", "altiumws_create_test_component", "altiumws_create_test_model", "altiumws_place",
+    "altiumws_model_files", "altiumws_audit", "altiumws_live_read", "altiumws_create_test_component", "altiumws_create_test_model", "altiumws_link_parts", "altiumws_place",
     "altiumws_uninstall"
   ],
   "statusVerb": "altiumws_status",

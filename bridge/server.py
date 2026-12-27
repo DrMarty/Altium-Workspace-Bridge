@@ -402,6 +402,17 @@ def create_test_model(args, caller):
     return send_test("CreateTestModel", args, File="file")
 
 
+@verb("Link parts already placed on an open sheet to a workspace component revision. Changes the open sheet only; save it afterwards.",
+      {"sheet": "Windows path of the open .SchDoc", "designators": "R1,R2", "component": "component revision GUID", "vault": "workspace GUID (required)"},
+      {"linked": "[{designator, itemGuid, revisionGuid}]"}, related=("check_design",), risk="write")
+def link_parts(args, caller):
+    need(args, "sheet", "designators", "component", "vault")
+    out = live.ask("LinkParts", {k: args[k.lower()] for k in ("Sheet", "Designators", "Component", "Vault")}, 55, writing=True)
+    if not out.get("ok"):
+        return fail("not_all_linked", "Some of the named parts were not found on the sheet.", "Check the designators.", linked=out.get("linked"))
+    return {"linked": out["linked"], "_hint": "Save the sheet (altium_save)."}
+
+
 def send_test(command, args, **more):
     sent = {"Source": args["source"], "Name": args["name"], "Vault": args["vault"], **{k: args[a] for k, a in more.items() if args.get(a)}}
     if args.get("commit") is True:

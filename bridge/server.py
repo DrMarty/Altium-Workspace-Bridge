@@ -371,13 +371,13 @@ def place(args, caller):
 
 
 @verb("Read from the workspace itself, through the AdomWorkspace extension in the running Altium: connection and rights, one component as it is now, lifecycle definitions.",
-      {"command": "WorkspaceStatus (default), InspectComponent, InspectRevision, DownloadRevision or LifeCycles", "guid": "InspectComponent: item GUID (itemGuid in other replies); InspectRevision: revision GUID",
-       "name": "InspectComponent: item name, when no guid", "vault": "workspace GUID, only when several are connected"},
+      {"command": "WorkspaceStatus (default), InspectComponent, InspectRevision, DownloadRevision, ListProjects or LifeCycles", "guid": "InspectComponent: item GUID (itemGuid in other replies); InspectRevision: revision GUID",
+       "name": "InspectComponent: item name, when no guid", "vault": "workspace GUID, only when several are connected", "match": "ListProjects: part of the project name"},
       {"command": "string", "data": "the workspace's answer"}, {"command": "InspectComponent", "guid": "<itemGuid>"},
       pitfalls=("Needs the extension installed and loaded once per Altium session (AdomWorkspace:Start).",), related=("component", "status"))
 def live_read(args, caller):
     command = args.get("command") or "WorkspaceStatus"
-    sent = {k: args[a] for k, a in (("Guid", "guid"), ("Hrid", "name"), ("Vault", "vault")) if args.get(a)}
+    sent = {k: args[a] for k, a in (("Guid", "guid"), ("Hrid", "name"), ("Vault", "vault"), ("Match", "match")) if args.get(a)}
     return {"command": command, "data": live.ask(command, sent)}
 
 

@@ -36,6 +36,9 @@ class Live(unittest.TestCase):
         self.assertEqual(live.parse(*live.read_reply(good)), {"ok": True, "n": "\u00b5"})
         self.assertEqual(self.code(lambda: live.parse(*live.read_reply(io.BytesIO(b"No such item\n\x041\n")))), "live_command_failed")
         self.assertEqual(self.code(lambda: live.parse(*live.read_reply(io.BytesIO(b'{"ok": true}\n\x041\n')))), "live_command_failed")
+        stale = b'[hot] Reload deferred until the running module code completes.\n{"ok": true}\n\x040\n'
+        self.assertEqual(self.code(lambda: live.parse(*live.read_reply(io.BytesIO(stale)))), "live_busy")
+        self.assertEqual(self.code(live.request_line, "CommitTestProject", {"Name": "ADOM-TEST-1"}), "unknown_command")
         self.assertEqual(self.code(live.read_reply, io.BytesIO(b"half")), "live_no_answer")
 
     def test_not_loaded(self):

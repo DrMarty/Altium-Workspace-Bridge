@@ -413,6 +413,36 @@ def link_parts(args, caller):
     return {"linked": out["linked"], "_hint": "Save the sheet (altium_save)."}
 
 
+PROJECT_ACTIONS = {"create": ("CreateTestProject", ("description", "repository", "commit")), "checkout": ("CheckoutTestProject", ("folder",)),
+                   "start": ("StartTestProject", ("folder",)), "push": ("PushTestProject", ("folder",)),
+                   "commit": ("CommitTestProject", ("folder", "files", "message")), "describe": ("UpdateTestProject", ("description",)),
+                   "history": ("TestProjectHistory", ("folder", "file"))}
+
+
+@verb("Create a test project (ADOM-TEST-...) in the workspace, check it out, commit files to it, or change its description. Other projects are refused.",
+      {"action": "create | start | commit | push | checkout | describe | history", "name": "ADOM-TEST- plus up to 30 capitals, digits or hyphens", "vault": "workspace GUID (required)",
+       "description": "create, describe", "repository": "create: repository GUID from live_read ListProjects", "commit": "create: true to create it; otherwise a dry run",
+       "folder": "start, commit, push, checkout, history: folder under %LOCALAPPDATA%\\AdomWorkspace\\test", "files": "commit: a.PrjPcb,b.SchDoc", "file": "history: one file name", "message": "commit: the comment"},
+      {"result": "what Altium reported"}, pitfalls=("Read the project back (checkout into a new folder) to confirm a commit.",),
+      related=("live_read",), risk="write")
+def test_project(args, caller):
+    need(args, "action", "name", "vault")
+    if args["action"] not in PROJECT_ACTIONS:
+        return fail("bad_argument", "No action named %r." % args["action"], "Use one of: %s." % ", ".join(PROJECT_ACTIONS))
+    command, takes = PROJECT_ACTIONS[args["action"]]
+    sent = {"Name": args["name"], "Vault": args["vault"]}
+    for k in takes:
+        if k == "commit":
+            if args.get("commit") is True:
+                sent["Commit"] = "true"
+        elif args.get(k):
+            sent[k.capitalize()] = args[k]
+    out = live.ask(command, sent, 55, writing=command in live.WRITES)
+    if not out.get("ok"):
+        return fail("workspace_refused", str(out.get("error") or "no reason given"), "List the projects (live_read ListProjects) to see what exists.", result=out)
+    return {"result": out}
+
+
 def send_test(command, args, **more):
     sent = {"Source": args["source"], "Name": args["name"], "Vault": args["vault"], **{k: args[a] for k, a in more.items() if args.get(a)}}
     if args.get("commit") is True:

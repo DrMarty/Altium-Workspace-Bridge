@@ -19,7 +19,7 @@
   "verbs": [
     "altiumws_status", "altiumws_readiness", "altiumws_describe", "altiumws_workspaces", "altiumws_search",
     "altiumws_component", "altiumws_facets", "altiumws_match_bom", "altiumws_check_design", "altiumws_where_used",
-    "altiumws_model_files", "altiumws_audit", "altiumws_live_read", "altiumws_create_test_component", "altiumws_create_test_model", "altiumws_link_parts", "altiumws_place",
+    "altiumws_model_files", "altiumws_audit", "altiumws_live_read", "altiumws_create_test_component", "altiumws_create_test_model", "altiumws_link_parts", "altiumws_test_project", "altiumws_place",
     "altiumws_uninstall"
   ],
   "statusVerb": "altiumws_status",

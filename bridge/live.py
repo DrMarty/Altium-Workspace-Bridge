@@ -10,12 +10,18 @@ PIPES = "\\\\.\\pipe\\"
 NAME = re.compile(r"^AdomWorkspace\.HotReload\.(\d+)$")
 END = "\x04"
 # The only commands this bridge will send. All of them read.
-READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "InspectRevision": ("Guid", "Vault"), "LifeCycles": ("Vault",), "DownloadRevision": ("Guid", "Vault"), "ListProjects": ("Match",), "ProbeProjects": ("Repository", "Name")}
+READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "InspectRevision": ("Guid", "Vault"), "LifeCycles": ("Vault",), "DownloadRevision": ("Guid", "Vault"), "ListProjects": ("Match",), "TestProjectHistory": ("Name", "Folder", "File", "Vault")}
 
 
 # The commands that write. They can only add items named ADOM-TEST-..., and only the altiumws_create_test_* verbs send them.
 WRITES = {"CreateTestComponent": ("Source", "Name", "Vault", "Symbol", "Footprint", "Commit"),
           "LinkParts": ("Sheet", "Designators", "Component", "Vault"),
+          "CreateTestProject": ("Name", "Description", "Repository", "Vault", "Commit"),
+          "CheckoutTestProject": ("Name", "Folder", "Vault"),
+          "StartTestProject": ("Name", "Folder", "Vault"),
+          "PushTestProject": ("Name", "Folder", "Vault"),
+          "CommitTestProject": ("Name", "Folder", "Files", "Message", "Vault"),
+          "UpdateTestProject": ("Name", "Description", "Vault"),
           "CreateTestModel": ("Source", "Name", "File", "Vault", "Commit")}
 
 
@@ -80,6 +86,9 @@ def ask(command, args, timeout=45, writing=False):
 
 
 def parse(lines, code):
+    if any("Reload deferred" in text for text in lines):
+        raise LibraryError("live_busy", "An earlier command is still open in Altium, so this one ran the old module and its answer is not used.",
+                           "A message box is probably waiting: list Altium's windows with altium_window_info and look at any small one.")
     for text in reversed(lines):
         if text.startswith("{"):
             try:

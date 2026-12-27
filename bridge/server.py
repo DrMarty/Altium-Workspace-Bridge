@@ -371,7 +371,7 @@ def place(args, caller):
 
 
 @verb("Read from the workspace itself, through the AdomWorkspace extension in the running Altium: connection and rights, one component as it is now, lifecycle definitions.",
-      {"command": "WorkspaceStatus (default), InspectComponent or LifeCycles", "guid": "InspectComponent: item GUID (itemGuid in other replies)",
+      {"command": "WorkspaceStatus (default), InspectComponent, InspectRevision, DownloadRevision or LifeCycles", "guid": "InspectComponent: item GUID (itemGuid in other replies); InspectRevision: revision GUID",
        "name": "InspectComponent: item name, when no guid", "vault": "workspace GUID, only when several are connected"},
       {"command": "string", "data": "the workspace's answer"}, {"command": "InspectComponent", "guid": "<itemGuid>"},
       pitfalls=("Needs the extension installed and loaded once per Altium session (AdomWorkspace:Start).",), related=("component", "status"))
@@ -383,15 +383,30 @@ def live_read(args, caller):
 
 @verb("Create one test component (ADOM-TEST-...) in the workspace, modelled on an existing part. A dry run unless commit is true.",
       {"source": "itemGuid of the part to model it on", "name": "ADOM-TEST- plus up to 20 capitals or digits", "vault": "workspace GUID (required)",
+       "symbol": "optional: revision GUID of an ADOM-TEST- symbol to use instead", "footprint": "optional: same for the footprint",
        "commit": "true to create it; ask the user first"},
       {"committed": "bool", "plan": "what is or would be sent"}, pitfalls=("After a timeout, read the plan's itemGuid back before trying again.",),
       related=("live_read",), risk="write")
 def create_test_component(args, caller):
     need(args, "source", "name", "vault")
-    sent = {"Source": args["source"], "Name": args["name"], "Vault": args["vault"]}
+    return send_test("CreateTestComponent", args, Symbol="symbol", Footprint="footprint")
+
+
+@verb("Upload one test symbol or footprint (ADOM-TEST-...) to the workspace. A dry run unless commit is true.",
+      {"source": "revision GUID of an existing symbol or footprint, for folder and lifecycle", "name": "ADOM-TEST- plus up to 30 capitals, digits or hyphens",
+       "file": "Windows path of a .SchLib or .PcbLib that holds only this item", "vault": "workspace GUID (required)", "commit": "true to upload it; ask the user first"},
+      {"committed": "bool", "plan": "what is or would be sent"}, pitfalls=("After a timeout, read the plan's revisionGuid back before trying again.",),
+      related=("create_test_component", "live_read"), risk="write")
+def create_test_model(args, caller):
+    need(args, "source", "name", "vault", "file")
+    return send_test("CreateTestModel", args, File="file")
+
+
+def send_test(command, args, **more):
+    sent = {"Source": args["source"], "Name": args["name"], "Vault": args["vault"], **{k: args[a] for k, a in more.items() if args.get(a)}}
     if args.get("commit") is True:
         sent["Commit"] = "true"
-    out = live.ask("CreateTestComponent", sent, 55, writing=True)
+    out = live.ask(command, sent, 55, writing=True)
     if not out.get("ok"):
         return fail("workspace_refused", "; ".join(out.get("problems") or ["no reason given"]), "Read plan.itemGuid back to confirm nothing was created.", plan=out.get("plan"))
     return {"committed": out["committed"], "plan": out["plan"]}

@@ -86,6 +86,29 @@ namespace AdSamples.AdomWorkspace
             });
         }
 
+        [HotCommand("InspectRevision", "One revision of any kind, with its files and links (Guid=<revision GUID>)")]
+        public static string InspectRevision(CommandContext ctx)
+        {
+            IEDMS_Vault v = Vault(ctx);
+            IULB_ItemRevision rev = v.ItemRevisionByGUID(ctx.Get("Guid", "")) ?? throw new UserException("No such revision in the workspace.");
+            IULB_Item item = v.ItemByGUID(rev.GetItemGUID());
+            IInterfaceList list = Wait(v.GetItemRevisionLinks(rev.GetGUID(), "", Flags(), null, null)).GetItemRevisionLinks();
+            var links = new List<object>();
+            for (int i = 0; i < (list?.GetCount() ?? 0); i++)
+                if (list.Get(i) is IULB_ItemRevisionLink l) links.Add(new { name = l.GetHRID(), childRevisionGuid = l.GetChildItemRevisionGUID(), data = l.GetData() });
+            IInterfaceList tagList = Wait(v.GetItemTags(rev.GetItemGUID(), "", Flags(), null, null)).GetItemTags();
+            var tags = new List<string>();
+            for (int i = 0; i < (tagList?.GetCount() ?? 0); i++)
+                if (tagList.Get(i) is IULB_ItemTag tag) tags.Add(tag.GetTagGUID());
+            return Json(new
+            {
+                ok = true, guid = rev.GetGUID(), hrid = rev.GetHRID(), revisionId = rev.GetRevisionId(), levels = rev.GetRevisionIdLevelCount(),
+                comment = rev.GetComment(), description = rev.GetDescription(), stateGuid = rev.GetLifeCycleStateGUID(), dataSize = Try(() => rev.GetDataSize()),
+                ancestorGuid = rev.GetAncestorRevisionGUID(), parameters = Parameters(rev), files = Try(() => Files(v, rev.GetGUID())), links, tags,
+                item = item == null ? null : new { guid = item.GetGUID(), hrid = item.GetHRID(), description = item.GetDescription(), folderGuid = item.GetFolderGUID(), contentTypeGuid = item.GetContentTypeGUID(), lifeCycleDefinitionGuid = item.GetLifeCycleDefinitionGUID(), revisionNamingSchemeGuid = item.GetRevisionNamingSchemeGUID() },
+            });
+        }
+
         [HotCommand("LifeCycles", "The workspace's lifecycle definitions")]
         public static string LifeCycles(CommandContext ctx)
         {

@@ -10,11 +10,12 @@ PIPES = "\\\\.\\pipe\\"
 NAME = re.compile(r"^AdomWorkspace\.HotReload\.(\d+)$")
 END = "\x04"
 # The only commands this bridge will send. All of them read.
-READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "LifeCycles": ("Vault",)}
+READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "InspectRevision": ("Guid", "Vault"), "LifeCycles": ("Vault",), "DownloadRevision": ("Guid", "Vault")}
 
 
-# The one command that writes. It can only add a part named ADOM-TEST-..., and only altiumws_create_test_component sends it.
-WRITES = {"CreateTestComponent": ("Source", "Name", "Vault", "Commit")}
+# The commands that write. They can only add items named ADOM-TEST-..., and only the altiumws_create_test_* verbs send them.
+WRITES = {"CreateTestComponent": ("Source", "Name", "Vault", "Symbol", "Footprint", "Commit"),
+          "CreateTestModel": ("Source", "Name", "File", "Vault", "Commit")}
 
 
 def pipes():

@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import live                                      # noqa: E402
 import schfile                                   # noqa: E402
 from library import LibraryError, Store, installations, norm_mpn   # noqa: E402
 
@@ -367,6 +368,33 @@ def place(args, caller):
                     placed=placed, component=brief(c), windowEtiquette="foreground")
     return {"placed": placed, "verified": True, "component": brief(c), "windowEtiquette": "foreground",
             "_hint": "Wire it with altium_sch_connect; altium_annotate numbers a '?' designator."}
+
+
+@verb("Read from the workspace itself, through the AdomWorkspace extension in the running Altium: connection and rights, one component as it is now, lifecycle definitions.",
+      {"command": "WorkspaceStatus (default), InspectComponent or LifeCycles", "guid": "InspectComponent: item GUID (itemGuid in other replies)",
+       "name": "InspectComponent: item name, when no guid", "vault": "workspace GUID, only when several are connected"},
+      {"command": "string", "data": "the workspace's answer"}, {"command": "InspectComponent", "guid": "<itemGuid>"},
+      pitfalls=("Needs the extension installed and loaded once per Altium session (AdomWorkspace:Start).",), related=("component", "status"))
+def live_read(args, caller):
+    command = args.get("command") or "WorkspaceStatus"
+    sent = {k: args[a] for k, a in (("Guid", "guid"), ("Hrid", "name"), ("Vault", "vault")) if args.get(a)}
+    return {"command": command, "data": live.ask(command, sent)}
+
+
+@verb("Create one test component (ADOM-TEST-...) in the workspace, modelled on an existing part. A dry run unless commit is true.",
+      {"source": "itemGuid of the part to model it on", "name": "ADOM-TEST- plus up to 20 capitals or digits", "vault": "workspace GUID (required)",
+       "commit": "true to create it; ask the user first"},
+      {"committed": "bool", "plan": "what is or would be sent"}, pitfalls=("After a timeout, read the plan's itemGuid back before trying again.",),
+      related=("live_read",), risk="write")
+def create_test_component(args, caller):
+    need(args, "source", "name", "vault")
+    sent = {"Source": args["source"], "Name": args["name"], "Vault": args["vault"]}
+    if args.get("commit") is True:
+        sent["Commit"] = "true"
+    out = live.ask("CreateTestComponent", sent, 55, writing=True)
+    if not out.get("ok"):
+        return fail("workspace_refused", "; ".join(out.get("problems") or ["no reason given"]), "Read plan.itemGuid back to confirm nothing was created.", plan=out.get("plan"))
+    return {"committed": out["committed"], "plan": out["plan"]}
 
 
 @verb("Called by Adom Bridge when this bridge is removed. It keeps nothing outside its own folder.")

@@ -60,7 +60,7 @@ namespace AdSamples.AdomWorkspace
                 IInterfaceList list = r.GetItemRevisionLinks();
                 for (int i = 0; i < (list?.GetCount() ?? 0); i++)
                     if (list.Get(i) is IULB_ItemRevisionLink l)
-                        links.Add(new { name = l.GetHRID(), childRevisionGuid = l.GetChildItemRevisionGUID() });
+                        links.Add(new { name = l.GetHRID(), childRevisionGuid = l.GetChildItemRevisionGUID(), childVaultGuid = l.GetChildVaultGUID(), linkTypeGuid = l.GetLinkTypeGUID(), data = l.GetData(), parameters = Parameters(l) });
             }
             return Json(new
             {
@@ -75,6 +75,9 @@ namespace AdSamples.AdomWorkspace
                 latestRevision = rev == null ? null : new
                 {
                     guid = rev.GetGUID(), hrid = rev.GetHRID(), lifeCycleStateGuid = rev.GetLifeCycleStateGUID(),
+                    revisionId = rev.GetRevisionId(), description = rev.GetDescription(), comment = rev.GetComment(),
+                    folderGuid = rev.GetFolderGUID(), ancestorGuid = rev.GetAncestorRevisionGUID(), contentTypeGuid = rev.GetContentTypeGUID(),
+                    parameters = Parameters(rev), files = Try(() => Files(Vault(ctx), rev.GetGUID())),
                     canUpdate = Try(() => rev.GetCanUpdate()), canCreate = Try(() => rev.GetCanCreate()),
                     canDelete = Try(() => rev.GetCanDelete()),
                 },
@@ -107,10 +110,40 @@ namespace AdSamples.AdomWorkspace
             return Json(new { ok = true, definitions });
         }
 
+        internal static List<object> Parameters(IEDM_ParameterizedRecord record)
+        {
+            var found = new List<object>();
+            for (int i = 0; i < record.GetParameterCount(); i++)
+            {
+                IEDM_Parameter p = record.GetParameter(i);
+                found.Add(new { name = record.GetParameterName(i), value = record.GetParameterValue(i), type = Try(() => p.GetParameterType()), system = record.GetIsSystemParameter(i) });
+            }
+            return found;
+        }
+
+        internal static List<string> Files(IEDMS_Vault v, string revisionGuid)
+        {
+            var found = new List<string>();
+            foreach (TULB_ReleasedFileType type in Enum.GetValues<TULB_ReleasedFileType>())
+            {
+                IInterfaceList folders = Wait(v.GetDataFilesForItemRevision(revisionGuid, new TULB_ReleasedFileTypeSet(type), Flags(), null, null)).GetDataFolders();
+                for (int i = 0; i < (folders?.GetCount() ?? 0); i++)
+                    if (folders.Get(i) is IULB_DataFolder f) Walk(f, type.ToString(), found);
+            }
+            return found;
+        }
+
+        private static void Walk(IULB_DataFolder folder, string path, List<string> found)
+        {
+            path += "/" + folder.GetHRID();
+            for (int i = 0; i < folder.GetFileCount(); i++) found.Add(path + "/" + folder.GetFile(i).GetHRID());
+            for (int i = 0; i < folder.GetFolderCount(); i++) Walk(folder.GetFolder(i), path, found);
+        }
+
         private static IEDMS_VaultManager Manager() =>
             EDP.Utils.GetVaultManager() ?? throw new UserException("Altium's workspace manager is not available.");
 
-        private static IEDMS_Vault Vault(CommandContext ctx)
+        internal static IEDMS_Vault Vault(CommandContext ctx)
         {
             IEDMS_VaultManager manager = Manager();
             int count = manager.GetInstalledVaultCount();
@@ -129,9 +162,9 @@ namespace AdSamples.AdomWorkspace
             throw new UserException("No installed workspace has that GUID.");
         }
 
-        private static TEDMS_VaultFlagSet Flags() => new(TEDMS_VaultFlag.edmsWait, TEDMS_VaultFlag.edmsForceRefresh);
+        internal static TEDMS_VaultFlagSet Flags() => new(TEDMS_VaultFlag.edmsWait, TEDMS_VaultFlag.edmsForceRefresh);
 
-        private static T Wait<T>(T result) where T : class, IEDM_AsyncBasicResult
+        internal static T Wait<T>(T result) where T : class, IEDM_AsyncBasicResult
         {
             if (result == null) throw new UserException("The workspace returned no result.");
             if (!result.WaitUntilDone(TimeoutSeconds) || !result.IsDone())
@@ -142,12 +175,12 @@ namespace AdSamples.AdomWorkspace
             return result;
         }
 
-        private static object Try<T>(Func<T> read)
+        internal static object Try<T>(Func<T> read)
         {
             try { return read(); }
             catch (Exception e) { return "unreadable: " + e.GetType().Name; }
         }
 
-        private static string Json(object value) => JsonSerializer.Serialize(value);
+        internal static string Json(object value) => JsonSerializer.Serialize(value);
     }
 }

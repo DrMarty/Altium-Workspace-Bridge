@@ -33,6 +33,9 @@ public static class Commands
         return Implementation.Invoke(command, parameters, context);
     }
 
+    /// <summary>Adom: loads the extension (InitializeCommands does the work) and shows nothing.</summary>
+    public static void StartOnly(IServerDocumentView view, ref string parameters) { }
+
     /// <summary><Sample>:Run  Params: Cmd=&lt;HotCommand&gt;|Key=Value|...  Shows the command's result, if any.</summary>
     public static void Run(IServerDocumentView view, ref string parameters)
     {

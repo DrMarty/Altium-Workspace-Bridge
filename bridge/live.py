@@ -1,0 +1,89 @@
+"""Talks to the AdomWorkspace extension inside a running Altium, over its current-user-only named pipe."""
+import json
+import os
+import re
+import threading
+
+from library import LibraryError
+
+PIPES = "\\\\.\\pipe\\"
+NAME = re.compile(r"^AdomWorkspace\.HotReload\.(\d+)$")
+END = "\x04"
+# The only commands this bridge will send. All of them read.
+READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "LifeCycles": ("Vault",)}
+
+
+# The one command that writes. It can only add a part named ADOM-TEST-..., and only altiumws_create_test_component sends it.
+WRITES = {"CreateTestComponent": ("Source", "Name", "Vault", "Commit")}
+
+
+def pipes():
+    try:
+        return [n for n in os.listdir(PIPES) if NAME.match(n)]
+    except OSError:
+        return []
+
+
+def request_line(command, args, writing=False):
+    allowed = WRITES if writing else READS
+    if command not in allowed:
+        raise LibraryError("unknown_command", "No live command named %r." % command, "Use one of: %s." % ", ".join(allowed))
+    parts = []
+    for k, v in (args or {}).items():
+        if k not in allowed[command]:
+            raise LibraryError("bad_argument", "%s takes no argument %r." % (command, k), "It takes: %s." % (", ".join(allowed[command]) or "nothing"))
+        if not isinstance(v, str) or re.search(r"[|\r\n]", v):
+            raise LibraryError("bad_argument", "%s must be plain text without | or line breaks." % k, "Correct the value.")
+        parts.append("%s=%s" % (k, v))
+    return ("run %s %s" % (command, "|".join(parts))).strip()
+
+
+def read_reply(stream):
+    lines = []
+    for raw in stream:
+        line = raw.decode("utf-8", "replace").rstrip("\r\n")
+        if line.startswith(END):
+            return lines, int(line[1:])
+        lines.append(line)
+    raise LibraryError("live_no_answer", "Altium closed the connection before it finished.", "Check that Altium is still running, then try again.")
+
+
+def ask(command, args, timeout=45, writing=False):
+    line, names = request_line(command, args, writing), pipes()
+    if not names:
+        raise LibraryError("live_not_loaded", "The AdomWorkspace extension is not loaded in Altium.",
+                           "Run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per Altium session; install it first with scripts/install-extension.sh.")
+    if len(names) > 1:
+        raise LibraryError("live_several", "%d copies of Altium have the extension loaded." % len(names), "Close all but one.")
+    box = {}
+
+    def work():
+        try:
+            with open(PIPES + names[0], "r+b", buffering=0) as p:
+                p.write((line + "\n").encode("utf-8"))
+                box["reply"] = read_reply(p)
+        except Exception as e:                      # handed to the waiting thread
+            box["error"] = e
+
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    t.join(timeout)
+    if t.is_alive():
+        raise LibraryError("live_timeout", "Altium did not answer within %d s." % timeout, "A dialog may be open in Altium: check altium_check_dialogs.")
+    if isinstance(box.get("error"), LibraryError):
+        raise box["error"]
+    if "error" in box:
+        raise LibraryError("live_failed", "Could not talk to Altium: %s" % box["error"], "Try again; if it repeats, restart Altium.")
+    return parse(*box["reply"])
+
+
+def parse(lines, code):
+    for text in reversed(lines):
+        if text.startswith("{"):
+            try:
+                out = json.loads(text)
+            except ValueError:
+                continue
+            if code == 0:
+                return out
+    raise LibraryError("live_command_failed", "\n".join(lines)[:2000] or "Altium gave no reason (exit %d)." % code, "Correct the arguments and try again.")

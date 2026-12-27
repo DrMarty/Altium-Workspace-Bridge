@@ -61,6 +61,7 @@ namespace CSharpPlugin
 
             var launcher = (CommandLauncher)CommandLauncher;
             launcher.RegisterCommand("Run", Commands.Run, Commands.GetState_Always);
+            launcher.RegisterCommand("Start", Commands.StartOnly, Commands.GetState_Always); // Adom
 #if DEBUG
             launcher.RegisterCommand("Reload", Commands.Reload, Commands.GetState_Always);
             launcher.RegisterCommand("Status", Commands.Status, Commands.GetState_Always);

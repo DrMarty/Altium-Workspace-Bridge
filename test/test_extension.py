@@ -1,5 +1,6 @@
 """Run: python3 test/test_extension.py. Installing into and removing from made-up Altium installations; Altium is not needed."""
 import os
+import struct
 import sys
 import tempfile
 import unittest
@@ -33,9 +34,13 @@ class Extension(unittest.TestCase):
         for net in ("net8.0", "net10.0"):
             os.makedirs(os.path.join(t, "here", "extension", net))
             with open(os.path.join(t, "here", "extension", net, "AdomWorkspace.dll"), "w") as f:
-                f.write(net)
+                f.write(self.dll(net))
         self.patch = mock.patch.object(extension, "HERE", os.path.join(t, "here"))
         self.patch.start()
+
+    @staticmethod
+    def dll(net, more=""):
+        return "MZ.. .NETCoreApp,Version=v%s ..%s" % (net[3:], more)
 
     def tearDown(self):
         self.patch.stop()
@@ -59,11 +64,51 @@ class Extension(unittest.TestCase):
                 i = self.item(name)
                 self.assertEqual((r["build"], i["registered"], i["installedVersion"]), (net, True, version))
                 with open(os.path.join(os.path.dirname(i["listFile"]), "AdomWorkspace", "AdomWorkspace.dll")) as f:
-                    self.assertEqual(f.read(), net)
+                    self.assertEqual(f.read(), self.dll(net))
             extension.change("remove", self.item(name), None)
             i = self.item(name)
             self.assertEqual((i["registered"], i["filesPresent"], extension.read(i["listFile"])), (False, False, LIST))
             self.assertFalse(extension.change("remove", i, None)["changed"])
+
+    def installed(self, name, file="AdomWorkspace.dll"):
+        return os.path.join(os.path.dirname(self.item(name)["listFile"]), "AdomWorkspace", file)
+
+    def test_health(self):
+        self.assertEqual([i["health"] for i in self.survey()], ["not_installed", "not_installed", "not_supported"])
+        extension.change("install", self.item("AD26"), "1.0.0.0")
+        self.assertEqual(self.item("AD26")["health"], "ok")
+        self.assertNotIn("fix", self.item("AD26"))
+        with open(self.installed("AD26"), "w") as f:
+            f.write(self.dll("net8.0", "older"))
+        self.assertEqual(self.item("AD26")["health"], "different_version")
+        # An Altium update moves it to another .NET version: the installed build no longer fits, and installing again mends it.
+        with open(os.path.join(self.builds[0]["folder"], "X2.runtimeconfig.json"), "w") as f:
+            f.write('{"runtimeOptions": {"tfm": "net10.0"}}')
+        i = self.item("AD26")
+        self.assertEqual(i["health"], "wrong_build")
+        self.assertIn('"install": "AD26"', i["fix"])
+        extension.change("install", i, "1.0.0.0")
+        self.assertEqual(self.item("AD26")["health"], "ok")
+        os.remove(self.installed("AD26"))
+        self.assertNotEqual(self.item("AD26")["health"], "ok")
+        # A .NET version there is no build for.
+        extension.change("install", self.item("ADDevelop"), "1.0.0.0")
+        with open(os.path.join(self.builds[1]["folder"], "X2.runtimeconfig.json"), "w") as f:
+            f.write('{"runtimeOptions": {"tfm": "net12.0"}}')
+        self.assertEqual(self.item("ADDevelop")["health"], "wrong_build")
+        # The entry or the folder went missing.
+        listing = self.item("AD26")["listFile"]
+        extension.write(listing, extension.without(extension.read(listing)))
+        self.assertEqual(self.item("AD26")["health"], "incomplete")
+
+    def test_version_comes_from_the_program_file(self):
+        exe = os.path.join(self.builds[0]["folder"], "X2.EXE")
+        self.assertIsNone(extension.file_version(exe))                # empty file
+        with open(exe, "wb") as f:
+            f.write(b"\0" * 99 + struct.pack("<IIII", 0xFEEF04BD, 0x10000, 26 << 16 | 12, 2 << 16 | 8) + b"\0" * 40)
+        self.assertEqual(self.item("AD26")["version"], "26.12.2.8")
+        self.assertTrue(self.item("AD26")["tested"])
+        self.assertEqual([extension.is_tested(v) for v in ("26.12.2.9", "26.12.3.1", "26.12.20.1", "26.13.0.1", "", None)], [True, False, False, False, False, False])
 
     def test_refusals(self):
         self.assertEqual(self.code(extension.choose, self.survey(), None), "which_install")

@@ -26,6 +26,8 @@ WRITES = {"CreateTestComponent": ("Source", "Name", "Vault", "Symbol", "Footprin
           "CommitTestProject": ("Name", "Folder", "Files", "Message", "Vault"),
           "UpdateTestProject": ("Name", "Description", "Vault"),
           "CreateTestModel": ("Source", "Name", "File", "Vault", "Commit")}
+# The write commands that only report a plan when Commit is absent.
+REHEARSALS = ("CreateTestComponent", "CreateTestProject")
 
 
 def pipes():
@@ -74,12 +76,49 @@ def pick(names, instance, processes):
     raise LibraryError("live_several", "%d copies of Altium have the extension loaded: %s." % (len(found), known), "Say which one with instance: its name or pid.")
 
 
-def ask(command, args, timeout=45, writing=False, instance=None):
-    line, names = request_line(command, args, writing), pipes()
+def not_loaded(items, instance=None):
+    """Why no running Altium answers: the extension is absent, broken, built for another .NET version, or just not started."""
+    open_now = [i for i in items if i["running"] and str(instance or i["install"]).lower() == i["install"].lower()]
+    broken = [i for i in open_now if i["health"] != "ok"]
+    if open_now and len(broken) == len(open_now):
+        i = broken[0]
+        return LibraryError("extension_" + i["health"], "The extension in %s %s cannot be used: %s." % (i["name"], i["version"], i["health"].replace("_", " ")), i["fix"])
+    return LibraryError("live_not_loaded", "The AdomWorkspace extension is not loaded in Altium.",
+                        "Run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per Altium session." if open_now else "Start Altium (altium_launch) first.")
+
+
+def check(pipe, processes, items):
+    """What is wrong with using this Altium: [(error code, message, what to do)]. Empty for a tested version with this bridge's own extension."""
+    m = NAME.match(pipe)
+    path = next((p for pid, p in processes if pid == int(m[1])), None)
+    item = next((i for i in items if path and extension.same(os.path.dirname(path), i["folder"])), None)
+    version, out = path and extension.file_version(path), []
+    if not extension.is_tested(version):
+        out.append(("altium_untested", "This bridge has not been tested on Altium %s." % (version or "of unknown version"),
+                    "Reads still work; writes are refused. Look for a newer version of this bridge. altiumws_self_test shows what works."))
+    if "HotReload" not in pipe and (item is None or item["health"] != "ok"):
+        out.append(("extension_" + (item["health"] if item else "unknown"), "The extension loaded in Altium is not the one this bridge carries.",
+                    (item and item["fix"]) or "altiumws_extension {\"action\": \"status\"} shows each installation."))
+    return out
+
+
+def ask(command, args, timeout=45, writing=False, instance=None, rehearse=False):
+    """Send one command. Every call checks the Altium that will answer: on one that is not tested, reads carry a warning and writes are refused.
+    rehearse: a write command as a dry run, for the self-test; it can never carry Commit."""
+    if rehearse and (command not in REHEARSALS or "Commit" in args):
+        raise LibraryError("bad_argument", "%s cannot be rehearsed like that." % command, "Report this as a fault in the bridge.")
+    line, names = request_line(command, args, writing or rehearse), pipes()
     if not names:
-        raise LibraryError("live_not_loaded", "The AdomWorkspace extension is not loaded in Altium.",
-                           "Run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per Altium session. Not installed yet: altiumws_extension {\"action\": \"install\"}.")
-    pipe = pick(names, instance, extension.running() if len(names) > 1 or instance not in (None, "") else [])
+        raise not_loaded(extension.survey() if os.name == "nt" else [], instance)
+    processes = extension.running()
+    try:
+        pipe = pick(names, instance, processes)
+    except LibraryError as e:
+        why = not_loaded(extension.survey(), instance) if e.code == "no_such_instance" else e
+        raise why if why.code.startswith("extension_") else e
+    problems = check(pipe, processes, extension.survey(exes=[p for _, p in processes]))
+    if problems and writing:
+        raise LibraryError(problems[0][0], problems[0][1] + " Nothing was sent.", problems[0][2])
     box = {}
 
     def work():
@@ -99,7 +138,10 @@ def ask(command, args, timeout=45, writing=False, instance=None):
         raise box["error"]
     if "error" in box:
         raise LibraryError("live_failed", "Could not talk to Altium: %s" % box["error"], "Try again; if it repeats, restart Altium.")
-    return parse(*box["reply"])
+    out = parse(*box["reply"])
+    if problems:
+        out["warnings"] = ["%s %s" % (message, hint) for _, message, hint in problems]
+    return out
 
 
 def parse(lines, code):

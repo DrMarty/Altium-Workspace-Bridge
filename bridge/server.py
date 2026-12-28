@@ -347,7 +347,54 @@ def place(args, caller):
 def live_read(args, caller):
     command = args.get("command") or "WorkspaceStatus"
     sent = {k: args[a] for k, a in (("Guid", "guid"), ("Hrid", "name"), ("Vault", "vault"), ("Match", "match")) if args.get(a)}
-    return {"command": command, "data": live.ask(command, sent, instance=args.get("instance"))}
+    data = live.ask(command, sent, instance=args.get("instance"))
+    return {"command": command, "data": data, **({"warnings": data.pop("warnings")} if "warnings" in data else {})}
+
+
+@verb("Check that this Altium and the extension still work together: reads and dry runs only, nothing is changed. Run it after Altium or this bridge was updated.",
+      {"workspace": "optional", "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
+      {"passed": "bool", "checks": "[{check, ok, ms, detail}]", "warnings": "an untested Altium version, or an extension that is not this bridge's"},
+      pitfalls=("A pass on an untested Altium does not open it for writes; that takes a bridge version that lists it.",), related=("extension", "live_read"))
+def self_test(args, caller):
+    lib, instance, checks, warnings = STORE.get(args.get("workspace")), args.get("instance"), [], []
+    vault = str(uuid.UUID(lib.info["workspaceId"]))
+    part = next((c for c in lib.components if c.get("mpn") and c.get("revisionGuid")), None)
+    if not part:
+        return fail("nothing_to_test_with", "The workspace library has no part with an MPN.", "Open the Components panel in Altium so that it syncs the library.")
+
+    def step(name, command, sent, good, **how):
+        started, data = time.time(), {}
+        try:
+            data = live.ask(command, sent, 20, instance=instance, **how)
+            for w in data.pop("warnings", []):
+                if w not in warnings:
+                    warnings.append(w)
+            problem = good(data)
+        except LibraryError as e:
+            if e.code in ("live_several", "live_not_loaded", "no_such_instance") or e.code.startswith("extension_"):
+                raise
+            problem = "%s: %s" % (e.code, e)
+        except (KeyError, TypeError, AttributeError) as e:
+            problem = "unexpected answer: %s %s" % (type(e).__name__, e)
+        checks.append({"check": name, "ok": not problem, "ms": round((time.time() - started) * 1000), **({"detail": problem} if problem else {})})
+        return data
+    same = lambda a, b: (a or "").strip("{}").upper() == (b or "").strip("{}").upper()
+    step("connected to the workspace", "WorkspaceStatus", {}, lambda d: None if any(same(v["guid"], vault) and v["enabled"] for v in d["vaults"]) else "Altium is not connected to it")
+    step("read a component", "InspectComponent", {"Guid": part["itemGuid"], "Vault": vault},
+         lambda d: None if same(d["item"]["guid"], part["itemGuid"]) and d["latestRevision"]["parameters"] else "not the part that was asked for")
+    step("read a revision", "InspectRevision", {"Guid": part["revisionGuid"], "Vault": vault}, lambda d: None if d.get("ok") else "no answer")
+    step("read the lifecycles", "LifeCycles", {"Vault": vault}, lambda d: None if d.get("ok") else "no answer")
+    step("read the folders", "ListFolders", {"Vault": vault}, lambda d: None if d.get("ok") else "no answer")
+    projects = step("list the projects", "ListProjects", {}, lambda d: None if d.get("ok") else "no answer")
+    planned = lambda d: None if d.get("ok") and d["committed"] is False and d["plan"] else "the dry run did not come back as a plan"
+    name = "ADOM-TEST-SELF%s" % uuid.uuid4().hex[:8].upper()
+    step("plan a component (dry run)", "CreateTestComponent", {"Source": part["itemGuid"], "Name": name, "Vault": vault}, planned, rehearse=True)
+    store = next((r for r in projects.get("repositories") or [] if r.get("guid")), None)
+    if store:
+        step("plan a project (dry run)", "CreateTestProject", {"Name": name, "Repository": store["guid"], "Vault": vault}, planned, rehearse=True)
+    passed = all(c["ok"] for c in checks)
+    return {"passed": passed, "checks": checks, "usedPart": part["id"], "warnings": warnings,
+            "_hint": None if passed else "Do not write to the workspace from this Altium until the failed checks are understood."}
 
 
 @verb("Create one test component (ADOM-TEST-...) in the workspace, modelled on an existing part. A dry run unless commit is true.",
@@ -425,7 +472,7 @@ def send_test(command, args, **more):
 
 @verb("Install, update or remove the Altium extension that the live verbs need, or list the Altium installations and whether each has it.",
       {"action": "status (default) | install | remove", "install": "which Altium, as status lists it; needed when several could take it"},
-      {"installations": "status: [{install, name, version, hostsNet, supported, running, registered, installedVersion}]", "changed": "install, remove: bool"},
+      {"installations": "status: [{install, name, version, hostsNet, supported, running, registered, installedVersion, tested, health, fix}]", "changed": "install, remove: bool"},
       {"action": "status"},
       pitfalls=("That Altium must be closed for install and remove. This verb never closes it.",
                 "After installing, start Altium and run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per session."),
@@ -436,7 +483,9 @@ def _extension(args, caller):
         return fail("bad_argument", "No action named %r." % action, "Use status, install or remove.")
     items = extension.survey()
     if action == "status":
-        return {"installations": items, "bundledBuilds": extension.bundled(), "version": VERSION}
+        wrong = [i for i in items if i["health"] not in ("ok", "not_installed", "not_supported")]
+        return {"installations": items, "bundledBuilds": extension.bundled(), "testedAltiumVersions": extension.tested_versions(), "version": VERSION,
+                "_hint": "Needs reinstalling in: %s. Offer it to the user; each one's fix says how." % ", ".join(i["install"] for i in wrong) if wrong else None}
     item = extension.choose(items if action == "install" else [{**i, "supported": bool(i["listFile"] and i["registered"])} for i in items], args.get("install"))
     return {**extension.change(action, item, VERSION + ".0"),
             "_hint": "Start Altium, then altium_run_command {\"command\": \"AdomWorkspace:Start\"}." if action == "install" else None}

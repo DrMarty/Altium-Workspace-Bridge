@@ -32,6 +32,22 @@ closed. It backs up Altium's extension list first. Two builds are included, one 
 | 26.12 and later | net10.0 | runs in Develop 26.12.2 |
 | 26.1 to 26.11 | net8.0 | runs in 26.10.1 |
 
+### When Altium is updated
+
+An update can move Altium to another .NET version or change what the extension relies on. So every live call checks the Altium
+that will answer:
+
+- **Altium version not in [bridge/tested.json](bridge/tested.json)** (first three parts, such as 26.12.2): reads work and carry
+  a warning, writes are refused.
+- **Extension missing, built for another .NET version, or not this bridge's**: writes are refused, and the reply says how to
+  reinstall. `altiumws_extension` shows the state of each installation.
+
+`altiumws_self_test` tries the connection, the reads and two dry runs, and changes nothing.
+
+To add a version to the list: update Altium, `scripts/build-extension.sh`, `scripts/check-sdk.sh` (reports any change in the
+Altium SDK members the extension uses, against `extension/sdk-used/`), `altiumws_self_test`, then place a part on a scratch sheet
+with the version added to a local copy of the list.
+
 Diagram: [docs/architecture.html](docs/architecture.html).
 
 ## Limits
@@ -39,7 +55,7 @@ Diagram: [docs/architecture.html](docs/architecture.html).
 - The index layout is Altium's own and undocumented (checked with Altium Designer Develop 26, index version 20). If an update
   changes it, verbs answer `index_unreadable`.
 - No live stock or prices.
-- Placing a part (`altiumws_place`) has been run on Altium Designer Develop 26.12 only.
+- Placing a part (`altiumws_place`) has been run on 26.10.1 and Develop 26.12.2. Taking a placed part through to a board has not been tried.
 - Workspace writes are limited to test items named `ADOM-TEST-...` for now. This is a guardrail for testing; it goes when the
   review and approval step is built.
 

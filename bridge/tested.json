@@ -1,0 +1,4 @@
+{
+  "_note": "Altium versions this bridge has been run on, first three parts of the version. Writes are refused on any other. Add one only after altiumws_self_test and a placement test pass on it.",
+  "versions": ["26.10.1", "26.12.2"]
+}

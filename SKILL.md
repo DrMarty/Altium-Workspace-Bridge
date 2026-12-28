@@ -29,6 +29,7 @@ workspace already has it. A part that is there carries an approved maker and MPN
 | Put a part on a sheet (needs the extension) | `altiumws_place {"id":"INA190A1IDCKR","sheet":"C:/proj/Main.SchDoc","x":3000,"y":2000,"designator":"U1"}` |
 | Read the workspace as it is now (needs the extension) | `altiumws_live_read {"command":"WorkspaceStatus"}` |
 | Is the Altium extension installed? Install or remove it | `altiumws_extension {"action":"status"}` |
+| Does it all still work after an update? Changes nothing | `altiumws_self_test {}` |
 | Every verb, with arguments | `altiumws_describe {}` |
 
 ## What to know
@@ -50,6 +51,9 @@ workspace already has it. A part that is there carries an approved maker and MPN
   library fault; do not correct it on the sheet.
 - **The live verbs need the extension**: with that Altium closed and the user's agreement, `altiumws_extension
   {"action":"install"}`; then once per Altium session `altium_run_command {"command":"AdomWorkspace:Start"}`.
+- **After an Altium update**: on a version this bridge has not been tested on, reads carry a `warnings` entry and writes are refused
+  (`altium_untested`). Tell the user; do not work around it. `extension_wrong_build` or `extension_different_version` means the
+  extension needs reinstalling: offer it, and follow the reply's hint.
 - **Two Altiums open**: name one with `instance` (`AD26`, `ADDevelop` or a pid) in the live verbs.
 - **Writes to the workspace accept only test items for now** (`ADOM-TEST-...`), a guardrail until the review step exists.
   Creating and uploading are dry runs unless `commit` is true. Ask before each one.

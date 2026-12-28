@@ -1,0 +1,394 @@
+member DXP.CommandLauncher.RegisterCommand (String,DXP.CommandProc,DXP.GetStateProc):Void
+member DXP.CommandProc..ctor (Object,IntPtr):Void
+member DXP.GetStateProc..ctor (Object,IntPtr):Void
+member DXP.GlobalVars.get_Client ():DXP.IClient
+member DXP.GlobalVars.get_DXPWorkSpace ():DXP.IDXPWorkSpace
+member DXP.IClientHelper.GetDocumentByPath (DXP.IClient,String):DXP.IServerDocument
+member DXP.IClientHelper.GetServerModuleByName (DXP.IClient,String):DXP.IServerModule
+member DXP.IClientHelper.OpenDocument (DXP.IClient,String,String):DXP.IServerDocument
+member DXP.IEDMS_DXPServerManager.IsConnected ():Boolean
+member DXP.IEDMS_DXPServerManagerHelper.GetEnterpriseVault (DXP.IEDMS_DXPServerManager):DXP.IEDMS_Vault
+member DXP.IEDMS_DXPServerManagerHelper.GetProjectsService (DXP.IEDMS_DXPServerManager):DXP.IEDMS_ManagedProjectsService
+member DXP.IEDMS_DXPServerManagerHelper.GetVCSManager (DXP.IEDMS_DXPServerManager):DXP.IEDMS_VCSManager
+member DXP.IEDMS_ManagedProject.GetCREATEDAT ():Double
+member DXP.IEDMS_ManagedProject.GetDescription ():String
+member DXP.IEDMS_ManagedProject.GetGUID ():String
+member DXP.IEDMS_ManagedProject.GetHRID ():String
+member DXP.IEDMS_ManagedProject.GetLastModifiedAt ():Double
+member DXP.IEDMS_ManagedProject.GetProjectType ():String
+member DXP.IEDMS_ManagedProject.GetRepositoryGUID ():String
+member DXP.IEDMS_ManagedProject.GetRepositoryPath ():String
+member DXP.IEDMS_ManagedProject.SetDescription (String):Void
+member DXP.IEDMS_ManagedProject.SetGUID (String):Void
+member DXP.IEDMS_ManagedProject.SetHRID (String):Void
+member DXP.IEDMS_ManagedProject.SetProjectType (String):Void
+member DXP.IEDMS_ManagedProject.SetRepositoryGUID (String):Void
+member DXP.IEDMS_ManagedProject.SetRepositoryPath (String):Void
+member DXP.IEDMS_ManagedProjectsService.AddProject (Object,String&,String&):Boolean
+member DXP.IEDMS_ManagedProjectsService.GetProjectUrl (String):String
+member DXP.IEDMS_ManagedProjectsService.GetProjectsCount ():Int32
+member DXP.IEDMS_ManagedProjectsService.LoadProjects (Boolean,String&):Boolean
+member DXP.IEDMS_ManagedProjectsService.UpdateProject (Object,String&):Boolean
+member DXP.IEDMS_ManagedProjectsServiceHelper.CreateProject (DXP.IEDMS_ManagedProjectsService):DXP.IEDMS_ManagedProject
+member DXP.IEDMS_ManagedProjectsServiceHelper.GetProjects (DXP.IEDMS_ManagedProjectsService,Int32):DXP.IEDMS_ManagedProject
+member DXP.IEDMS_VCSManager.GetVCSRepositoriesCount ():Int32
+member DXP.IEDMS_VCSManager.GetVCSRepositoryGUID (Int32):String
+member DXP.IEDMS_VCSManager.GetVCSRepositoryName (Int32):String
+member DXP.IEDMS_VCSManagerHelper.GetVCSProviderType (DXP.IEDMS_VCSManager,Int32):DXP.TProviderType
+member DXP.IEDMS_VCSManagerHelper.GetVCSRepositoryType (DXP.IEDMS_VCSManager,Int32):DXP.TRepositoryType
+member DXP.IEDMS_Vault.GetCanUpdate ():Boolean
+member DXP.IEDMS_Vault.GetEnabled ():Boolean
+member DXP.IEDMS_Vault.GetHRID ():String
+member DXP.IEDMS_Vault.GetIsAdminUser ():Boolean
+member DXP.IEDMS_Vault.GetIsGuestUser ():Boolean
+member DXP.IEDMS_Vault.GetVaultGUID ():String
+member DXP.IEDMS_VaultHelper.CreateDataFoldersList (DXP.IEDMS_Vault):DXP.IULB_DataFoldersList
+member DXP.IEDMS_VaultHelper.CreateFolder (DXP.IEDMS_Vault):DXP.IULB_Folder
+member DXP.IEDMS_VaultHelper.CreateInterfaceList (DXP.IEDMS_Vault):DXP.IInterfaceList
+member DXP.IEDMS_VaultHelper.CreateItem (DXP.IEDMS_Vault):DXP.IULB_Item
+member DXP.IEDMS_VaultHelper.CreateItemRevision (DXP.IEDMS_Vault):DXP.IULB_ItemRevision
+member DXP.IEDMS_VaultHelper.CreateItemRevisionLink (DXP.IEDMS_Vault):DXP.IULB_ItemRevisionLink
+member DXP.IEDMS_VaultHelper.CreateItemTag (DXP.IEDMS_Vault):DXP.IULB_ItemTag
+member DXP.IEDMS_VaultHelper.CreateMoveRecord (DXP.IEDMS_Vault):DXP.IULB_MoveRecord
+member DXP.IEDMS_VaultHelper.CreateScript (DXP.IEDMS_Vault):DXP.IEDM_Script
+member DXP.IEDMS_VaultHelper.DownloadDataFilesForItemRevision (DXP.IEDMS_Vault,String,DXP.TULB_ReleasedFileTypeSet,String,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IEDM_AsyncFileResult
+member DXP.IEDMS_VaultHelper.ExecuteScript (DXP.IEDMS_Vault,String,DXP.IEDM_Script,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IEDM_AsyncScriptResult
+member DXP.IEDMS_VaultHelper.GetAllFolderTypes (DXP.IEDMS_Vault,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_FolderTypesResult
+member DXP.IEDMS_VaultHelper.GetAllFolders (DXP.IEDMS_Vault,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_FoldersResult
+member DXP.IEDMS_VaultHelper.GetAllLifeCycleDefinitions (DXP.IEDMS_Vault,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_LifeCycleDefinitionsResult
+member DXP.IEDMS_VaultHelper.GetDataFilesForItemRevision (DXP.IEDMS_Vault,String,DXP.TULB_ReleasedFileTypeSet,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_DataFoldersResult
+member DXP.IEDMS_VaultHelper.GetItemRevisionLinks (DXP.IEDMS_Vault,String,String,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_ItemRevisionLinksResult
+member DXP.IEDMS_VaultHelper.GetItemTags (DXP.IEDMS_Vault,String,String,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_ItemTagsResult
+member DXP.IEDMS_VaultHelper.GetLastItemRevision (DXP.IEDMS_Vault,String):DXP.IULB_ItemRevision
+member DXP.IEDMS_VaultHelper.ItemByGUID (DXP.IEDMS_Vault,String):DXP.IULB_Item
+member DXP.IEDMS_VaultHelper.ItemByHRID (DXP.IEDMS_Vault,String):DXP.IULB_Item
+member DXP.IEDMS_VaultHelper.ItemRevisionByGUID (DXP.IEDMS_Vault,String):DXP.IULB_ItemRevision
+member DXP.IEDMS_VaultHelper.MoveObjects (DXP.IEDMS_Vault,DXP.IInterfaceList,DXP.TEDM_ObjectClass,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IEDM_AsyncBasicResult
+member DXP.IEDMS_VaultHelper.RevisionNamingSchemeByGUID (DXP.IEDMS_Vault,String):DXP.IULB_RevisionNamingScheme
+member DXP.IEDMS_VaultHelper.SearchItems (DXP.IEDMS_Vault,String,String,String,String,String,String,Int32,DXP.TEDMS_GetOptionSet,DXP.TEDMS_VaultFlagSet,DXP.IEDM_AsyncCallback,DXP.IEDM_AsyncContext):DXP.IULB_ItemsResult
+member DXP.IEDMS_VaultManager.GetInstalledVaultCount ():Int32
+member DXP.IEDMS_VaultManagerHelper.GetInstalledVault (DXP.IEDMS_VaultManager,Int32):DXP.IEDMS_Vault
+member DXP.IEDM_AsyncBasicResultHelper.GetResult (DXP.IEDM_AsyncBasicResult):DXP.IEDM_RecordResultList
+member DXP.IEDM_AsyncResult.IsDone ():Boolean
+member DXP.IEDM_AsyncResult.WaitUntilDone (Int32):Boolean
+member DXP.IEDM_AsyncScriptResultHelper.GetResult (DXP.IEDM_AsyncScriptResult):DXP.IEDM_ScriptResult
+member DXP.IEDM_Parameter.GetParameterType ():String
+member DXP.IEDM_ParameterizedRecord.GetIsSystemParameter (Int32):Boolean
+member DXP.IEDM_ParameterizedRecord.GetParameterCount ():Int32
+member DXP.IEDM_ParameterizedRecord.GetParameterName (Int32):String
+member DXP.IEDM_ParameterizedRecord.GetParameterRealValue (Int32):Double
+member DXP.IEDM_ParameterizedRecord.GetParameterValue (Int32):String
+member DXP.IEDM_ParameterizedRecord.SetParameterWithRealValue (String,String,String,Double):Void
+member DXP.IEDM_ParameterizedRecordHelper.GetParameter (DXP.IEDM_ParameterizedRecord,Int32):DXP.IEDM_Parameter
+member DXP.IEDM_Record.GetGUID ():String
+member DXP.IEDM_Record.GetHRID ():String
+member DXP.IEDM_Record.SetGUID (String):Void
+member DXP.IEDM_Record.SetHRID (String):Void
+member DXP.IEDM_RecordResultList.GetFirstErrorMessage ():String
+member DXP.IEDM_Result.GetFaultCode ():String
+member DXP.IEDM_Result.GetMessage ():String
+member DXP.IEDM_Result.GetSuccess ():Boolean
+member DXP.IEDM_Script.AddFolder (Object):Void
+member DXP.IEDM_Script.AddItem (Object,Object):Void
+member DXP.IEDM_Script.AssignItemTags (Object):Void
+member DXP.IEDM_Script.ReleaseItemRevision (Object,Object,Object,String):Void
+member DXP.IEDM_Script.StartAtomicGroup (String):Void
+member DXP.IEDM_ScriptAtomicGroupResult.GetCommandCount ():Int32
+member DXP.IEDM_ScriptAtomicGroupResultHelper.GetCommand (DXP.IEDM_ScriptAtomicGroupResult,Int32):DXP.IEDM_ScriptCommandResult
+member DXP.IEDM_ScriptResult.GetAtomicGroupCount ():Int32
+member DXP.IEDM_ScriptResultHelper.GetAtomicGroup (DXP.IEDM_ScriptResult,Int32):DXP.IEDM_ScriptAtomicGroupResult
+member DXP.IEDesignDataInterfaceHelper.GetVcsBasedProjectActions (DXP.IEDesignDataInterface):DXP.IEDesignData_VcsBasedProjectActions
+member DXP.IGitVcsProject.GetAheadCount ():Int32
+member DXP.IGitVcsProject.GetCurrentRevision ():String
+member DXP.IGitVcsProject.Push ():Int32
+member DXP.IInterfaceList.Add (Object):Int32
+member DXP.IInterfaceList.Get (Int32):Object
+member DXP.IInterfaceList.GetCount ():Int32
+member DXP.IProcessControl.PostProcess (Object,String):Void
+member DXP.IProcessControl.PreProcess (Object,String):Void
+member DXP.IServerDocument.DoFileSave (String):Boolean
+member DXP.IServerDocument.SetModified (Boolean):Void
+member DXP.IServerModuleHelper.GetProcessControl (DXP.IServerModule):DXP.IProcessControl
+member DXP.IULB_DataFolder.GetFileCount ():Int32
+member DXP.IULB_DataFolder.GetFolderCount ():Int32
+member DXP.IULB_DataFolderHelper.GetFile (DXP.IULB_DataFolder,Int32):DXP.IULB_DataFile
+member DXP.IULB_DataFolderHelper.GetFolder (DXP.IULB_DataFolder,Int32):DXP.IULB_DataFolder
+member DXP.IULB_DataFoldersListHelper.Add (DXP.IULB_DataFoldersList,DXP.TULB_ReleasedFileType,String):Void
+member DXP.IULB_DataFoldersResultHelper.GetDataFolders (DXP.IULB_DataFoldersResult):DXP.IInterfaceList
+member DXP.IULB_Folder.GetAttributes ():Int32
+member DXP.IULB_Folder.GetDescription ():String
+member DXP.IULB_Folder.GetFolderTypeGUID ():String
+member DXP.IULB_Folder.GetIsActive ():Boolean
+member DXP.IULB_Folder.GetNamingScheme ():String
+member DXP.IULB_Folder.GetParentFolderGUID ():String
+member DXP.IULB_Folder.GetSharingControl ():Int32
+member DXP.IULB_Folder.GetSubFolderCount ():Int32
+member DXP.IULB_Folder.SetFolderTypeGUID (String):Void
+member DXP.IULB_Folder.SetParentFolderGUID (String):Void
+member DXP.IULB_Folder.SetSharingControl (Int32):Void
+member DXP.IULB_FolderHelper.GetSubFolder (DXP.IULB_Folder,Int32):DXP.IULB_Folder
+member DXP.IULB_FolderTypesResultHelper.GetFolderTypes (DXP.IULB_FolderTypesResult):DXP.IInterfaceList
+member DXP.IULB_FoldersResultHelper.GetFolders (DXP.IULB_FoldersResult):DXP.IInterfaceList
+member DXP.IULB_Item.GetContentTypeGUID ():String
+member DXP.IULB_Item.GetDescription ():String
+member DXP.IULB_Item.GetFolderGUID ():String
+member DXP.IULB_Item.GetLifeCycleDefinitionGUID ():String
+member DXP.IULB_Item.GetParameterCount ():Int32
+member DXP.IULB_Item.GetParameterName (Int32):String
+member DXP.IULB_Item.GetParameterValue (Int32):String
+member DXP.IULB_Item.GetRevisionNamingSchemeGUID ():String
+member DXP.IULB_Item.GetSharingControl ():Int32
+member DXP.IULB_Item.SetContentTypeGUID (String):Void
+member DXP.IULB_Item.SetFolderGUID (String):Void
+member DXP.IULB_Item.SetLifeCycleDefinitionGUID (String):Void
+member DXP.IULB_Item.SetRevisionNamingSchemeGUID (String):Void
+member DXP.IULB_Item.SetSharingControl (Int32):Void
+member DXP.IULB_ItemRevision.AddRevisionIdLevel (String):Void
+member DXP.IULB_ItemRevision.ClearRevisionIdLevels ():Void
+member DXP.IULB_ItemRevision.GetAncestorRevisionGUID ():String
+member DXP.IULB_ItemRevision.GetCanCreate ():Boolean
+member DXP.IULB_ItemRevision.GetCanDelete ():Boolean
+member DXP.IULB_ItemRevision.GetCanUpdate ():Boolean
+member DXP.IULB_ItemRevision.GetComment ():String
+member DXP.IULB_ItemRevision.GetContentTypeGUID ():String
+member DXP.IULB_ItemRevision.GetDataSize ():Int64
+member DXP.IULB_ItemRevision.GetDescription ():String
+member DXP.IULB_ItemRevision.GetFolderGUID ():String
+member DXP.IULB_ItemRevision.GetItemGUID ():String
+member DXP.IULB_ItemRevision.GetItemHRID ():String
+member DXP.IULB_ItemRevision.GetLifeCycleStateGUID ():String
+member DXP.IULB_ItemRevision.GetRevisionId ():String
+member DXP.IULB_ItemRevision.GetRevisionIdLevelCount ():Int32
+member DXP.IULB_ItemRevision.SetComment (String):Void
+member DXP.IULB_ItemRevision.SetContentTypeGUID (String):Void
+member DXP.IULB_ItemRevision.SetDescription (String):Void
+member DXP.IULB_ItemRevision.SetFolderGUID (String):Void
+member DXP.IULB_ItemRevision.SetItemGUID (String):Void
+member DXP.IULB_ItemRevision.SetLifeCycleStateGUID (String):Void
+member DXP.IULB_ItemRevision.SetRevisionId (String):Void
+member DXP.IULB_ItemRevisionLink.GetChildItemRevisionGUID ():String
+member DXP.IULB_ItemRevisionLink.GetChildVaultGUID ():String
+member DXP.IULB_ItemRevisionLink.GetData ():String
+member DXP.IULB_ItemRevisionLink.GetLinkTypeGUID ():String
+member DXP.IULB_ItemRevisionLink.SetChildItemRevisionGUID (String):Void
+member DXP.IULB_ItemRevisionLink.SetChildVaultGUID (String):Void
+member DXP.IULB_ItemRevisionLink.SetData (String):Void
+member DXP.IULB_ItemRevisionLink.SetLinkTypeGUID (String):Void
+member DXP.IULB_ItemRevisionLink.SetParentItemRevisionGUID (String):Void
+member DXP.IULB_ItemRevisionLink.SetParentVaultGUID (String):Void
+member DXP.IULB_ItemRevisionLinksResultHelper.GetItemRevisionLinks (DXP.IULB_ItemRevisionLinksResult):DXP.IInterfaceList
+member DXP.IULB_ItemTag.GetTagGUID ():String
+member DXP.IULB_ItemTag.SetItemGUID (String):Void
+member DXP.IULB_ItemTag.SetTagGUID (String):Void
+member DXP.IULB_ItemTagsResultHelper.GetItemTags (DXP.IULB_ItemTagsResult):DXP.IInterfaceList
+member DXP.IULB_ItemsResultHelper.GetItems (DXP.IULB_ItemsResult):DXP.IInterfaceList
+member DXP.IULB_LifeCycleDefinition.GetStageCount ():Int32
+member DXP.IULB_LifeCycleDefinitionHelper.GetStage (DXP.IULB_LifeCycleDefinition,Int32):DXP.IULB_LifeCycleStage
+member DXP.IULB_LifeCycleDefinitionsResultHelper.GetLifeCycleDefinitions (DXP.IULB_LifeCycleDefinitionsResult):DXP.IInterfaceList
+member DXP.IULB_LifeCycleStage.GetStateCount ():Int32
+member DXP.IULB_LifeCycleStageHelper.GetState (DXP.IULB_LifeCycleStage,Int32):DXP.IULB_LifeCycleState
+member DXP.IULB_LifeCycleState.GetIsApplicable ():Boolean
+member DXP.IULB_LifeCycleState.GetIsInitialState ():Boolean
+member DXP.IULB_MoveRecord.SetGUID (String):Void
+member DXP.IULB_MoveRecord.SetParentGUID (String):Void
+member DXP.IULB_RevisionNamingScheme.GetItemRevisionSeparator ():String
+member DXP.IVcsBasedProjectCommandsHelper.GetDesignVaultByGUID (DXP.IVcsBasedProjectCommands,String):DXP.IVcsDesignVault
+member DXP.IVcsDesignVault.GetName ():String
+member DXP.IVcsDesignVault.GetRepositoryAddress ():String
+member DXP.IVcsFileNames.Add (String):Void
+member DXP.IVcsFileNames.GetCount ():Int32
+member DXP.IVcsFileNamesFactoryHelper.GetEmptyList (DXP.IVcsFileNamesFactory):DXP.IVcsFileNames
+member DXP.IVcsManager.GetStatusString (Object,String):String
+member DXP.IVcsManagerHelper.GetProviderByType (DXP.IVcsManager,DXP.TProviderType):DXP.IVcsProvider
+member DXP.IVcsManagerHelper.GetRevisions (DXP.IVcsManager,DXP.IVcsProject,String):DXP.IVcsRevisions
+member DXP.IVcsManagerHelper.GetVcsFileNamesFactory (DXP.IVcsManager):DXP.IVcsFileNamesFactory
+member DXP.IVcsProject.CheckoutProject (Object,String,String,String):String
+member DXP.IVcsProject.GetLocationInRepository (String):String
+member DXP.IVcsProject.LinkLocalFolder (String):Void
+member DXP.IVcsProject.SetLocalProj (String):Void
+member DXP.IVcsProjectHelper.Add (DXP.IVcsProject,DXP.IVcsFileNames,String,DXP.TVcsAddFlagSet):String
+member DXP.IVcsProvider.Commit (String,String,String,Object):String
+member DXP.IVcsProviderHelper.CreateProject (DXP.IVcsProvider):DXP.IVcsProject
+member DXP.IVcsRevisionInfo.GetComment ():String
+member DXP.IVcsRevisionInfo.GetDateTime ():Double
+member DXP.IVcsRevisionInfo.GetRevision ():String
+member DXP.IVcsRevisions.GetCount ():Int32
+member DXP.IVcsRevisionsHelper.GetItems (DXP.IVcsRevisions,Int32):DXP.IVcsRevisionInfo
+member DXP.Point.get_X ():Int32
+member DXP.Point.get_Y ():Int32
+member DXP.ServerModule..ctor (DXP.IClient,String):Void
+member DXP.ServerModule.get_CommandLauncher ():DXP.ICommandLauncher
+member DXP.TEDMS_GetOptionSet..ctor ():Void
+member DXP.TEDMS_VaultFlagSet..ctor (DXP.TEDMS_VaultFlag[]):Void
+member DXP.TULB_ReleasedFileTypeSet..ctor (DXP.TULB_ReleasedFileType[]):Void
+member DXP.TVcsAddFlagSet..ctor ():Void
+member EDP.IProject.DM_Compile ():Boolean
+member EDP.IProject.DM_NeedsCompile ():Boolean
+member EDP.IWorkspaceHelper.DM_FocusedProject (EDP.IWorkspace):EDP.IProject
+member EDP.IWorkspaceHelper.DM_FreeDocumentsProject (EDP.IWorkspace):EDP.IProject
+member EDP.IWorkspaceHelper.DM_GetProjectFromPath (EDP.IWorkspace,String):EDP.IProject
+member EDP.IWorkspaceHelper.DM_MessagesManager (EDP.IWorkspace):DXP.IDXPMessagesManager
+member EDP.Utils.GetDXPServerManager ():DXP.IEDMS_DXPServerManager
+member EDP.Utils.GetVaultManager ():DXP.IEDMS_VaultManager
+member SCH.GlobalVars.get_SchServer ():SCH.ISch_ServerInterface
+member SCH.ISch_BasicContainer.GetState_Text ():String
+member SCH.ISch_BasicContainer.GetState_UniqueId ():String
+member SCH.ISch_BasicContainer.SetState_Text (String):Void
+member SCH.ISch_BasicContainerHelper.SchIterator_Create (SCH.ISch_BasicContainer):SCH.ISch_Iterator
+member SCH.ISch_BasicContainerHelper.SchIterator_Destroy (SCH.ISch_BasicContainer,SCH.ISch_Iterator&):Void
+member SCH.ISch_Component.GetState_DesignItemId ():String
+member SCH.ISch_Component.GetState_ItemGUID ():String
+member SCH.ISch_Component.GetState_RevisionGUID ():String
+member SCH.ISch_Component.SetState_DesignItemId (String):Void
+member SCH.ISch_Component.SetState_ItemGUID (String):Void
+member SCH.ISch_Component.SetState_RevisionGUID (String):Void
+member SCH.ISch_Component.SetState_SymbolItemGUID (String):Void
+member SCH.ISch_Component.SetState_SymbolRevisionGUID (String):Void
+member SCH.ISch_Component.SetState_SymbolVaultGUID (String):Void
+member SCH.ISch_Component.SetState_VaultGUID (String):Void
+member SCH.ISch_ComponentHelper.GetState_SchDesignator (SCH.ISch_Component):SCH.ISch_Designator
+member SCH.ISch_Document.RegisterSchObjectInContainer (Object):Void
+member SCH.ISch_GraphicalObject.GraphicallyInvalidate ():Void
+member SCH.ISch_GraphicalObject.MoveToXY (Int32,Int32):Void
+member SCH.ISch_GraphicalObjectHelper.GetState_Location (SCH.ISch_GraphicalObject):DXP.Point
+member SCH.ISch_IteratorHelper.AddFilter_ObjectSet (SCH.ISch_Iterator,SCH.TObjectSet):Void
+member SCH.ISch_IteratorHelper.FirstSchObject (SCH.ISch_Iterator):SCH.ISch_BasicContainer
+member SCH.ISch_IteratorHelper.NextSchObject (SCH.ISch_Iterator):SCH.ISch_BasicContainer
+member SCH.ISch_RobotManager.SendMessage (Object,Object,UInt16,Object):Void
+member SCH.ISch_ServerInterfaceHelper.GetSchDocumentByPath (SCH.ISch_ServerInterface,String):SCH.ISch_Document
+member SCH.ISch_ServerInterfaceHelper.GetState_RobotManager (SCH.ISch_ServerInterface):SCH.ISch_RobotManager
+member SCH.ISch_ServerInterfaceHelper.LoadComponent (SCH.ISch_ServerInterface,EDP.TLibIdentifierKind,String,String):SCH.ISch_Component
+member SCH.SCHConstant.get_BroadCast ():Object
+member SCH.SCHConstant.get_NoEventData ():Object
+member SCH.TObjectSet..ctor ():Void
+type DXP.CommandLauncher class
+type DXP.CommandProc class
+type DXP.GetStateProc class
+type DXP.GlobalVars class
+type DXP.IClient interface CDFC4241B52B
+type DXP.IClientHelper class
+type DXP.ICommandLauncher interface 31E5B239ADD3
+type DXP.IDXPMessagesManager interface 46356A8696FE
+type DXP.IDXPWorkSpace interface 60F85BC8EDEB
+type DXP.IEDMS_DXPServerManager interface F03FD52E03D2
+type DXP.IEDMS_DXPServerManagerHelper class
+type DXP.IEDMS_ManagedProject interface 52CFEFEF7B88
+type DXP.IEDMS_ManagedProjectsService interface 2DEC310AE428
+type DXP.IEDMS_ManagedProjectsServiceHelper class
+type DXP.IEDMS_VCSManager interface 221450B9E16D
+type DXP.IEDMS_VCSManagerHelper class
+type DXP.IEDMS_Vault interface 39D3468049A4
+type DXP.IEDMS_VaultHelper class
+type DXP.IEDMS_VaultManager interface 15AC04B597DD
+type DXP.IEDMS_VaultManagerHelper class
+type DXP.IEDM_AsyncBasicResult interface 0B7ECCE554DF
+type DXP.IEDM_AsyncBasicResultHelper class
+type DXP.IEDM_AsyncCallback interface 602B51B25FC5
+type DXP.IEDM_AsyncContext interface FB13051D5EB1
+type DXP.IEDM_AsyncFileResult interface 0B7ECCE554DF
+type DXP.IEDM_AsyncResult interface 1318747954AA
+type DXP.IEDM_AsyncScriptResult interface 0B7ECCE554DF
+type DXP.IEDM_AsyncScriptResultHelper class
+type DXP.IEDM_Parameter interface 4EA7E4F2CCEE
+type DXP.IEDM_ParameterizedRecord interface A56EB122701D
+type DXP.IEDM_ParameterizedRecordHelper class
+type DXP.IEDM_Record interface D480FBB6EDCE
+type DXP.IEDM_RecordResultList interface 7E5174C59B1F
+type DXP.IEDM_Result interface 7D35F43D69BE
+type DXP.IEDM_Script interface 86E9D4962B86
+type DXP.IEDM_ScriptAtomicGroupResult interface 2069C3E44B21
+type DXP.IEDM_ScriptAtomicGroupResultHelper class
+type DXP.IEDM_ScriptCommandResult interface D6B7F80C0257
+type DXP.IEDM_ScriptResult interface AADE43449529
+type DXP.IEDM_ScriptResultHelper class
+type DXP.IEDesignDataInterface interface 683844C6512A
+type DXP.IEDesignDataInterfaceHelper class
+type DXP.IEDesignData_VcsBasedProjectActions interface 55F6E98DC80D
+type DXP.IGitVcsProject interface 019170268B47
+type DXP.IInterfaceList interface 41635F41AEBD
+type DXP.IProcessControl interface 59A16CA49BB0
+type DXP.IServerDocument interface 534B6508D1EF
+type DXP.IServerDocumentView interface 6D7294BD0A87
+type DXP.IServerModule interface EDC3831DAFD3
+type DXP.IServerModuleHelper class
+type DXP.IULB_DataFile interface EC763A526392
+type DXP.IULB_DataFolder interface 7B9571DE2739
+type DXP.IULB_DataFolderHelper class
+type DXP.IULB_DataFoldersList interface A7DF4AC538FD
+type DXP.IULB_DataFoldersListHelper class
+type DXP.IULB_DataFoldersResult interface 853F411FEEB2
+type DXP.IULB_DataFoldersResultHelper class
+type DXP.IULB_Folder interface B5B02B4DCD69
+type DXP.IULB_FolderHelper class
+type DXP.IULB_FolderType interface A04CAB6B664D
+type DXP.IULB_FolderTypesResult interface E34059AD8A7C
+type DXP.IULB_FolderTypesResultHelper class
+type DXP.IULB_FoldersResult interface 812033DC70FF
+type DXP.IULB_FoldersResultHelper class
+type DXP.IULB_Item interface 94DD0ADF3968
+type DXP.IULB_ItemRevision interface 3F711393BCFE
+type DXP.IULB_ItemRevisionLink interface 2E04DF064027
+type DXP.IULB_ItemRevisionLinksResult interface 22D5BCAF7977
+type DXP.IULB_ItemRevisionLinksResultHelper class
+type DXP.IULB_ItemTag interface 8D0DB9ECFFB3
+type DXP.IULB_ItemTagsResult interface EB7AAA680F39
+type DXP.IULB_ItemTagsResultHelper class
+type DXP.IULB_ItemsResult interface 0E9507CFEFA4
+type DXP.IULB_ItemsResultHelper class
+type DXP.IULB_LifeCycleDefinition interface 4F4812FCC6E1
+type DXP.IULB_LifeCycleDefinitionHelper class
+type DXP.IULB_LifeCycleDefinitionsResult interface 2B49E082FEDF
+type DXP.IULB_LifeCycleDefinitionsResultHelper class
+type DXP.IULB_LifeCycleStage interface A4BC1C4094B9
+type DXP.IULB_LifeCycleStageHelper class
+type DXP.IULB_LifeCycleState interface 17661933B7A0
+type DXP.IULB_MoveRecord interface 2DCA1DA7FE47
+type DXP.IULB_RevisionNamingScheme interface B9A333276859
+type DXP.IVcsBasedProjectCommands interface 2C1D946D2D1A
+type DXP.IVcsBasedProjectCommandsHelper class
+type DXP.IVcsDesignVault interface 08A6D1C50072
+type DXP.IVcsFileNames interface 39A261A0EBDE
+type DXP.IVcsFileNamesFactory interface 48C60AEB56A5
+type DXP.IVcsFileNamesFactoryHelper class
+type DXP.IVcsManager interface 6B83182F441F
+type DXP.IVcsManagerHelper class
+type DXP.IVcsProject interface 36B3817B93B2
+type DXP.IVcsProjectHelper class
+type DXP.IVcsProvider interface 2623FB5C0628
+type DXP.IVcsProviderHelper class
+type DXP.IVcsRevisionInfo interface 676286544AA9
+type DXP.IVcsRevisions interface FFEDE5D0B16C
+type DXP.IVcsRevisionsHelper class
+type DXP.Point class
+type DXP.ServerModule class
+type DXP.TEDMS_GetOptionSet class
+type DXP.TEDMS_VaultFlag enum B5A262A4E8DF
+type DXP.TEDMS_VaultFlagSet class
+type DXP.TEDM_ObjectClass enum 287580B1D910
+type DXP.TProviderType enum 1AC569B8E42E
+type DXP.TRepositoryType enum 0EB221C86D9A
+type DXP.TULB_ReleasedFileType enum B6E8303479A2
+type DXP.TULB_ReleasedFileTypeSet class
+type DXP.TVcsAddFlagSet class
+type EDP.IProject interface E347B3A3F841
+type EDP.IWorkspace interface 36124EEB98A6
+type EDP.IWorkspaceHelper class
+type EDP.TLibIdentifierKind enum E38016A5B6CE
+type EDP.Utils class
+type SCH.GlobalVars class
+type SCH.ISch_BasicContainer interface F44707B47A1E
+type SCH.ISch_BasicContainerHelper class
+type SCH.ISch_Component interface 692EFE274E6B
+type SCH.ISch_ComponentHelper class
+type SCH.ISch_Designator interface BC99969A1101
+type SCH.ISch_Document interface 7984D43FA355
+type SCH.ISch_GraphicalObject interface 2E98C55CB284
+type SCH.ISch_GraphicalObjectHelper class
+type SCH.ISch_Iterator interface CFA82D952618
+type SCH.ISch_IteratorHelper class
+type SCH.ISch_RobotManager interface 6ACB45D99AAD
+type SCH.ISch_ServerInterface interface 0130FCCF535B
+type SCH.ISch_ServerInterfaceHelper class
+type SCH.SCHConstant class
+type SCH.TObjectId enum C7C469964127
+type SCH.TObjectSet class

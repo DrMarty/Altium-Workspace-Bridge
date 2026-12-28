@@ -1,9 +1,11 @@
 """Installs, updates or removes the AdomWorkspace extension in any Altium Designer on this PC that hosts a supported .NET version."""
 import glob
 import json
+import mmap
 import os
 import re
 import shutil
+import struct
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -11,6 +13,7 @@ import xml.etree.ElementTree as ET
 from library import LibraryError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TESTED = os.path.join(HERE, "tested.json")
 NAME = "AdomWorkspace"
 GUID = "62022D7A-A542-4E24-B4F1-A0D138B08195"
 BUILDS = r"SOFTWARE\Altium\Builds"
@@ -89,6 +92,69 @@ def hosted_net(folder):
         return None
 
 
+_VERSIONS = {}
+
+
+def file_version(path):
+    """A program file's own version, such as 26.12.2.8, from its version resource; None when it cannot be read."""
+    try:
+        st = os.stat(path)
+        key = (path, st.st_mtime_ns, st.st_size)
+        if key not in _VERSIONS:
+            found = None
+            with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+                at = m.find(b"\xbd\x04\xef\xfe\x00\x00\x01\x00")            # VS_FIXEDFILEINFO: signature, structure version 1.0
+                if at >= 0:
+                    high, low = struct.unpack_from("<II", m, at + 8)
+                    found = "%d.%d.%d.%d" % (high >> 16, high & 0xFFFF, low >> 16, low & 0xFFFF)
+            _VERSIONS[key] = found
+        return _VERSIONS[key]
+    except (OSError, ValueError, struct.error):
+        return None
+
+
+def tested_versions():
+    with open(TESTED, encoding="utf-8") as f:
+        return json.load(f)["versions"]
+
+
+def is_tested(version):
+    return bool(version) and ".".join(version.split(".")[:3]) in tested_versions()
+
+
+def built_for(folder):
+    """The .NET version an extension folder was built for, such as net8.0."""
+    try:
+        with open(os.path.join(folder, NAME + ".dll"), "rb") as f:
+            m = re.search(rb"\.NETCoreApp,Version=v(\d+\.\d+)", f.read())
+        return m and "net" + m[1].decode()
+    except OSError:
+        return None
+
+
+def health(item):
+    """(state, what to do) of the extension in one installation. Compares the installed files with the ones this bridge carries."""
+    again = "Ask the user, close %s (altium_close, never forced), then altiumws_extension {\"action\": \"install\", \"install\": \"%s\"}." % (item["name"], item["install"])
+    if not item["listFile"] or not (item["registered"] or item["filesPresent"]):
+        return ("not_installed", again) if item["supported"] else ("not_supported", item["reason"])
+    if not (item["registered"] and item["filesPresent"]):
+        return "incomplete", again
+    target = os.path.join(os.path.dirname(item["listFile"]), NAME)
+    if built_for(target) != item["hostsNet"]:
+        return "wrong_build", again if item["supported"] else item["reason"] + " Updating this bridge may bring one."
+    source = os.path.join(HERE, "extension", item["hostsNet"])
+    if not os.path.isdir(source):
+        return "not_supported", item["reason"]
+    try:
+        for name in os.listdir(source):
+            with open(os.path.join(source, name), "rb") as a, open(os.path.join(target, name), "rb") as b:
+                if a.read() != b.read():
+                    return "different_version", again
+    except OSError:
+        return "incomplete", again
+    return "ok", None
+
+
 def data_folder(build, program_data):
     """The installation's folder under ProgramData: named after its registry key, or ending in its unique id."""
     base = os.path.join(program_data, "Altium")
@@ -116,7 +182,7 @@ def survey(builds=None, exes=None, program_data=None):
             continue
         net, data = hosted_net(b["folder"]), data_folder(b, program_data)
         listing = data and os.path.join(data, "Extensions", "ExtensionsRegistry.xml")
-        item = {"install": os.path.basename(b["folder"]), "name": b["name"], "version": b["version"], "folder": b["folder"], "hostsNet": net,
+        item = {"install": os.path.basename(b["folder"]), "name": b["name"], "version": file_version(os.path.join(b["folder"], "X2.EXE")) or b["version"], "folder": b["folder"], "hostsNet": net,
                 "running": any(e is None or same(os.path.dirname(e), b["folder"]) for e in exes),
                 "listFile": listing if listing and os.path.exists(listing) else None, "registered": False, "installedVersion": None, "filesPresent": False}
         item["supported"] = bool(net in bundled() and item["listFile"])
@@ -128,6 +194,10 @@ def survey(builds=None, exes=None, program_data=None):
             item["registered"] = node is not None
             item["installedVersion"] = node.findtext("Version") if node is not None else None
             item["filesPresent"] = os.path.isdir(os.path.join(data, "Extensions", NAME))
+        item["tested"] = is_tested(item["version"])
+        item["health"], fix = health(item)
+        if fix:
+            item["fix"] = fix
         out.append(item)
     return out
 

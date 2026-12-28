@@ -14,7 +14,7 @@ for d in "${dirs[@]}"; do
   out=../dist/extension/$tfm; [ -d "$out" ] && continue
   echo "== $CONF $tfm against $d"
   "$DOTNET" build AdomWorkspace/AdomWorkspace/AdomWorkspace.csproj -c $CONF -v m -p:EnableWindowsTargeting=true "-p:AltiumSystemDir=$d/System"
-  mkdir -p "$out"; cp AdomWorkspace/AdomWorkspace/bin/$CONF/$tfm-windows/* "$out/"
+  mkdir -p "$out"; cp AdomWorkspace/AdomWorkspace/bin/$CONF/$tfm-windows/* AdomWorkspace/AdomWorkspace/Images/.*Image.png "$out/"
   [ $CONF = Release ] || cp AdomWorkspace/AdomWorkspace.Impl/bin/$CONF/$tfm-windows/AdomWorkspace.Impl.* "$out/"
 done
 ls ../dist/extension/*/AdomWorkspace.dll > /dev/null || { echo "ERROR: no Altium installation with a readable .NET version was found"; exit 1; }

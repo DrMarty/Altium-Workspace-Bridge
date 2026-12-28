@@ -1,4 +1,5 @@
 """Installs, updates or removes the AdomWorkspace extension in any Altium Designer on this PC that hosts a supported .NET version."""
+import datetime
 import glob
 import json
 import mmap
@@ -9,10 +10,12 @@ import struct
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 
 from library import LibraryError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ABOUT = os.path.join(HERE, "about.json")                     # what Altium shows about the extension
 TESTED = os.path.join(HERE, "tested.json")
 NAME = "AdomWorkspace"
 GUID = "62022D7A-A542-4E24-B4F1-A0D138B08195"
@@ -221,14 +224,21 @@ def without(text):
     return re.sub(r'[ \t]*<Item HRID="%s"[^>]*>.*?</Item>[ \t]*(\r?\n)?' % NAME, "", text, flags=re.S)
 
 
-def with_item(text, folder, version):
-    esc = lambda v: v.replace("&", "&amp;").replace("<", "&lt;")
-    blank = lambda *t: "".join("    <%s></%s>\n" % (x, x) for x in t)
-    item = ('  <Item HRID="%s" Guid="%s">\n    <Path>%s</Path>\n    <Status>0</Status>\n' % (NAME, GUID, esc(folder)) + blank("VaultGuid")
-            + "    <CreatedBy>Adom</CreatedBy>\n    <CategoryGuid>793A1F67-0B22-4E01-A5DE-3176A1E8C60D</CategoryGuid>\n" + blank("CategoryName", "ReadMe", "Help", "Requirements")
-            + "    <Title>Adom Workspace link</Title>\n    <ShortDescription>Lets the Altium Workspace bridge work with the connected workspace.</ShortDescription>\n"
-            + blank("LongDescription", "SmallImage", "LargeImage") + "    <Version>%s</Version>\n" % version + blank("VersionGuid") + "    <ReleasedDate>0</ReleasedDate>\n"
-            + blank("ReleaseNotes") + '    <DateInstalled>0</DateInstalled>\n    <PlatformVersions>\n      <DXP BuildNumber="1.0.6.0"/>\n      <EDP BuildNumber="10.0.6.0"/>\n'
+def ole_date(stamp):
+    """Altium keeps dates as days since 30 December 1899, in local time."""
+    return "%.10f" % ((stamp - datetime.datetime(1899, 12, 30)).total_seconds() / 86400)
+
+
+def with_item(text, folder, version, now=None):
+    with open(ABOUT, encoding="utf-8") as f:
+        about = json.load(f)
+    fields = (("Path", folder), ("Status", "0"), ("VaultGuid", ""), ("CreatedBy", about["createdBy"]), ("CategoryGuid", "793A1F67-0B22-4E01-A5DE-3176A1E8C60D"),
+              ("CategoryName", ""), ("ReadMe", ""), ("Help", about["help"]), ("Requirements", ""), ("Title", about["title"]), ("ShortDescription", about["short"]),
+              ("LongDescription", "\n\n".join(about["long"])), ("SmallImage", ""), ("LargeImage", ""), ("Version", version), ("VersionGuid", ""),
+              ("ReleasedDate", ole_date(datetime.datetime.fromisoformat(about["released"]))), ("ReleaseNotes", about["notes"]),
+              ("DateInstalled", ole_date(now or datetime.datetime.now())))
+    item = ('  <Item HRID="%s" Guid="%s">\n' % (NAME, GUID) + "".join("    <%s>%s</%s>\n" % (k, escape(v), k) for k, v in fields)
+            + '    <PlatformVersions>\n      <DXP BuildNumber="1.0.6.0"/>\n      <EDP BuildNumber="10.0.6.0"/>\n'
             + '      <MaxDXP BuildNumber="0.0.0.0"/>\n      <MaxEDP BuildNumber="0.0.0.0"/>\n    </PlatformVersions>\n  </Item>\n')
     at = text.rindex("</Extensions>")
     return text[:at] + (item.replace("\n", "\r\n") if "\r\n" in text else item) + text[at:]

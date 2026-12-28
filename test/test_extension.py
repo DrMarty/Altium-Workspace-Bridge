@@ -1,4 +1,5 @@
 """Run: python3 test/test_extension.py. Installing into and removing from made-up Altium installations; Altium is not needed."""
+import datetime
 import os
 import struct
 import sys
@@ -72,6 +73,20 @@ class Extension(unittest.TestCase):
 
     def installed(self, name, file="AdomWorkspace.dll"):
         return os.path.join(os.path.dirname(self.item(name)["listFile"]), "AdomWorkspace", file)
+
+    def test_what_altium_shows(self):
+        extension.change("install", self.item("AD26"), "1.0.0.0")
+        item = next(i for i in extension.entries(extension.read(self.item("AD26")["listFile"])) if i.get("HRID") == extension.NAME)
+        for tag in ("Title", "CreatedBy", "ShortDescription", "LongDescription", "ReleaseNotes", "Help"):
+            self.assertTrue(item.findtext(tag).strip(), tag)
+        self.assertLessEqual(len(item.findtext("ShortDescription")), 120)
+        self.assertGreater(float(item.findtext("ReleasedDate")), 46000)
+        self.assertAlmostEqual(float(item.findtext("DateInstalled")), float(extension.ole_date(datetime.datetime.now())), delta=0.01)
+        self.assertEqual(extension.ole_date(datetime.datetime(2026, 10, 23)), "46318.0000000000")          # as Altium wrote it that day
+        images = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "extension", "AdomWorkspace", "AdomWorkspace", "Images")
+        for name, size in ((".SmallImage.png", 64), (".LargeImage.png", 198)):
+            with open(os.path.join(images, name), "rb") as f:
+                self.assertEqual(struct.unpack(">II", f.read(24)[16:]), (size, size))
 
     def test_health(self):
         self.assertEqual([i["health"] for i in self.survey()], ["not_installed", "not_installed", "not_supported"])

@@ -24,6 +24,9 @@ The bridge uses the Python standard library only.
 The live verbs need a small extension inside Altium. It works through the connection Altium already has, as whoever is signed
 in there, and never reads a password or token. Only the same Windows user can connect to it. It adds no menus.
 
+In Altium it is listed as **Adom Workspace Bridge** (user menu > Extensions and Updates > Installed). That text is in
+[bridge/about.json](bridge/about.json); `scripts/draw-icon.py` draws the images.
+
 `altiumws_extension` lists the Altium installations on the PC and installs into or removes from the one you name, while it is
 closed. It backs up Altium's extension list first. Two builds are included, one for each .NET version Altium hosts:
 

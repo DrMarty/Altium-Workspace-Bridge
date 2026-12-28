@@ -3,15 +3,15 @@ ClientInsFile 1.0
 Server
     EditorName        = 'AdomWorkspace'
     EditorExePath     = 'AdomWorkspace.DLL'
-    EditorDescription = 'Adom link to the connected workspace'
-    Version           = 'Version 0.6.0.0'
-    Date              = '12/23/2026'
-    HelpAboutInfo     = 'Adom workspace link. Adds no menus.'
+    EditorDescription = 'Adom Workspace Bridge'
+    Version           = 'Version 0.9.0.0'
+    Date              = '12/28/2026'
+    HelpAboutInfo     = 'Connects the AI assistant in Adom to your Altium workspace. Adds no menus. MIT licence.'
     Copyright         = ''
 End
 
-Command Name = 'Start'  LongSummary = 'Load AdomWorkspace without showing anything' End
-Command Name = 'Run'    LongSummary = 'Run a command of AdomWorkspace (Params: Cmd=<Name>|...)' End
+Command Name = 'Start'  LongSummary = 'Start the Adom Workspace Bridge for this session (shows nothing)' End
+Command Name = 'Run'    LongSummary = 'Run one Adom Workspace Bridge command (Params: Cmd=<Name>|...)' End
 #if DEBUG
 Command Name = 'Reload' LongSummary = 'Reload the AdomWorkspace implementation module' End
 Command Name = 'Status' LongSummary = 'Show AdomWorkspace reload status' End

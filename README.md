@@ -32,6 +32,8 @@ closed. It backs up Altium's extension list first. Two builds are included, one 
 | 26.12 and later | net10.0 | runs in Develop 26.12.2 |
 | 26.1 to 26.11 | net8.0 | runs in 26.10.1 |
 
+Diagram: [docs/architecture.html](docs/architecture.html).
+
 ## Limits
 
 - The index layout is Altium's own and undocumented (checked with Altium Designer Develop 26, index version 20). If an update

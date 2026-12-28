@@ -40,7 +40,8 @@ Diagram: [docs/architecture.html](docs/architecture.html).
   changes it, verbs answer `index_unreadable`.
 - No live stock or prices.
 - Placing a part on a sheet is experimental; it uses the Altium bridge's click-based placement, which failed when tested.
-- Workspace writes are limited to test items named `ADOM-TEST-...`.
+- Workspace writes are limited to test items named `ADOM-TEST-...` for now. This is a guardrail for testing; it goes when the
+  review and approval step is built.
 
 ## Develop
 

@@ -14,8 +14,9 @@ END = "\x04"
 READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "InspectRevision": ("Guid", "Vault"), "LifeCycles": ("Vault",), "DownloadRevision": ("Guid", "Vault"), "ListProjects": ("Match",), "ListFolders": ("Vault",), "TestProjectHistory": ("Name", "Folder", "File", "Vault")}
 
 
-# The commands that write. They can only add items named ADOM-TEST-..., and only the altiumws_create_test_* verbs send them.
+# The commands that write. Workspace writes accept only items named ADOM-TEST-...; PlacePart and LinkParts change a local sheet.
 WRITES = {"CreateTestComponent": ("Source", "Name", "Vault", "Symbol", "Footprint", "Commit"),
+          "PlacePart": ("Sheet", "Component", "X", "Y", "Vault", "Designator", "Save"),
           "LinkParts": ("Sheet", "Designators", "Component", "Vault"),
           "CreateTestProject": ("Name", "Description", "Repository", "Vault", "Commit"),
           "MoveTestProject": ("Name", "Folder", "Vault", "Commit"),

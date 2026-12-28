@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "name": "altium-workspace",
   "displayName": "Altium Workspace",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Search, inspect, check and place the components of your organisation's Altium workspace library, through the Altium on this PC. Say \"altium workspace\" to the AI to reach this bridge.",
   "author": "MartyPM",
   "license": "MIT",

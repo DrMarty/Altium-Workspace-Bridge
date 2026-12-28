@@ -39,7 +39,7 @@ Diagram: [docs/architecture.html](docs/architecture.html).
 - The index layout is Altium's own and undocumented (checked with Altium Designer Develop 26, index version 20). If an update
   changes it, verbs answer `index_unreadable`.
 - No live stock or prices.
-- Placing a part on a sheet is experimental; it uses the Altium bridge's click-based placement, which failed when tested.
+- Placing a part (`altiumws_place`) has been run on Altium Designer Develop 26.12 only.
 - Workspace writes are limited to test items named `ADOM-TEST-...` for now. This is a guardrail for testing; it goes when the
   review and approval step is built.
 

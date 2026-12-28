@@ -8,8 +8,7 @@ import sys
 import threading
 import time
 import traceback
-import urllib.error
-import urllib.request
+import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -77,33 +76,6 @@ def full(c, lib):
 
 def source_of(lib):
     return {"workspace": lib.info["name"] or lib.info["workspaceId"], "indexUpdatedAt": lib.info["indexUpdatedAt"], "components": len(lib.components)}
-
-
-def call_ab(command, args, caller, timeout):
-    """Run another Adom Bridge verb, passing on who asked."""
-    base = os.environ.get("ADOM_DIRECT_API_URL")
-    if not base:
-        try:
-            with open(os.path.join(os.path.expanduser("~"), ".adom", "direct-api-port"), encoding="utf-8") as f:
-                base = "http://" + f.read().strip()
-        except OSError:
-            raise LibraryError("adom_bridge_unreachable", "This bridge was not started by Adom Bridge, so it cannot call other verbs.",
-                               "Start it through Adom Bridge (restart_bridge).")
-    headers = {"Content-Type": "application/json", **caller}
-    if os.environ.get("ADOM_BRIDGE_TOKEN"):
-        headers["X-Adom-Bridge-Token"] = os.environ["ADOM_BRIDGE_TOKEN"]
-    req = urllib.request.Request(base.rstrip("/") + "/command", json.dumps({"command": command, "args": args}).encode(), headers)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        try:
-            return json.load(e)
-        except ValueError:
-            raise LibraryError("adom_bridge_error", "Adom Bridge answered HTTP %d to %s." % (e.code, command), "Run %s directly to see why." % command)
-    except OSError as e:
-        raise LibraryError("adom_bridge_unreachable", "%s got no answer: %s" % (command, e),
-                           "The Altium bridge may still be working. Check altium_state before repeating the call.")
 
 
 # ---- verbs -------------------------------------------------------------------------------------
@@ -330,44 +302,40 @@ def audit(args, caller):
         {"id": c["id"], "name": c["name"], "mpn": c["mpn"]} for c in tests[k][:n]]} for k in chosen], "source": source_of(lib)}
 
 
-@verb("EXPERIMENTAL. Place a workspace component on a schematic sheet through Altium, keeping its workspace link, and check that Altium placed the right one.",
-      {"id": "component id, MPN or name", "sheet": "full path of the .SchDoc", "x": "mils", "y": "mils", "designator": "optional",
-       "foregroundReason": "why Altium may come to the front, 10+ characters (required)", "save": "bool, default true", "workspace": "optional"},
-      {"placed": "{designator, itemGuid, xMil, yMil}", "verified": "bool"},
-      {"id": "INA190A1IDCKR", "sheet": "C:/proj/Main.SchDoc", "x": 3000, "y": 2000, "foregroundReason": "you asked me to add the current sensor"},
-      pitfalls=("Relies on altium_workspace_place, whose simulated clicks failed in both live tries on Altium Designer Develop 26 (pick_not_found, not_placed).",
-                "Altium comes to the front for 1 to 3 minutes: ask the user first.", "Altium must be signed in to the workspace."),
-      related=("altium_workspace_place", "altium_sch_connect", "altium_annotate"), timeout=330, risk="write")
+@verb("Place a workspace component on a schematic sheet, with its workspace link, symbol, footprint and parameters. Altium loads it by ID: no panel and no clicks.",
+      {"id": "component id, MPN or name", "sheet": "full Windows path of the .SchDoc; opened when it is not open", "x": "mils, whole number", "y": "mils, whole number",
+       "designator": "optional, such as U1; must be free on that sheet", "save": "bool, default true; saves the whole sheet, with any other unsaved change on it", "workspace": "optional",
+       "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
+      {"placed": "{designator, itemGuid, revisionGuid, xMil, yMil}", "saved": "bool", "verified": "true once the part is found in the saved file"},
+      {"id": "INA190A1IDCKR", "sheet": "C:/proj/Main.SchDoc", "x": 3000, "y": 2000, "designator": "U1"},
+      pitfalls=("Needs the extension installed and loaded once per Altium session (AdomWorkspace:Start), and Altium signed in to that workspace.",
+                "After a timeout, read the sheet back before trying again: the part may be there."),
+      related=("search", "check_design", "extension", "altium_sch_connect", "altium_annotate"), risk="write")
 def place(args, caller):
-    need(args, "id", "sheet")
+    need(args, "id", "sheet", "x", "y")
     lib = STORE.get(args.get("workspace"))
     c = lib.find(args["id"])
-    if len((args.get("foregroundReason") or "").strip()) < 10:
-        return fail("foreground_reason_required", "Placing a workspace part brings Altium to the front.",
-                    "Make sure the user expects it, then repeat with foregroundReason.", component=brief(c))
-    if lib.info["workspaceId"] != STORE.pick()["workspaceId"]:
-        return fail("not_the_connected_workspace", "Altium is connected to a different workspace from this component's.",
-                    "Connect Altium to it first (altium_connect_workspace).")
-    # The panel finds a part by its name; pick pins the row down when several share it.
-    req = {"query": c["name"], "pick": c["name"], "sheet": args["sheet"], **{k: args[k] for k in ("x", "y", "designator", "save") if k in args}}
-    r = call_ab("altium_workspace_place", req, caller, 320)
-    if isinstance(r.get("output"), str) and "placed" not in r:
-        try:
-            r = {**r, **json.loads(r["output"])}
-        except ValueError:
-            pass
-    placed = r.get("placed") or {}
-    if not r.get("success") or not placed:
-        return fail(r.get("errorCode") or "place_failed", r.get("error") or "Altium did not report a placed part.",
-                    r.get("_hint") or "Nothing was confirmed on the sheet. Ask the user to drag the part from Altium's Components panel: search for its name.",
-                    component=brief(c), windowEtiquette="foreground",
-                    altium={k: v for k, v in r.items() if k not in ("output", "error", "errorCode", "_hint", "_timeoutHint") and len(json.dumps(v)) < 4000})
-    got = (placed.get("itemGuid") or "").strip("{}").upper()
-    if got != c["itemGuid"]:
-        return fail("wrong_part_placed", "Altium placed a different component (item %s) from %s." % (got or "unknown", c["id"]),
-                    "Delete it with altium_sch_edit {action: 'delete'}, then place it by hand from the Components panel.",
-                    placed=placed, component=brief(c), windowEtiquette="foreground")
-    return {"placed": placed, "verified": True, "component": brief(c), "windowEtiquette": "foreground",
+    try:
+        x, y = (int(args[k]) for k in ("x", "y"))
+        if (x, y) != (float(args["x"]), float(args["y"])):
+            raise ValueError
+    except (TypeError, ValueError):
+        return fail("bad_argument", "x and y must be whole numbers of mils.", "Correct the position.")
+    sheet, save = str(args["sheet"]).replace("/", "\\"), args.get("save", True) is not False
+    sent = {"Sheet": sheet, "Component": c["revisionGuid"], "X": str(x), "Y": str(y), "Vault": str(uuid.UUID(lib.info["workspaceId"]))}
+    if args.get("designator"):
+        sent["Designator"] = str(args["designator"])
+    if save:
+        sent["Save"] = "true"
+    out = live.ask("PlacePart", sent, 55, writing=True, instance=args.get("instance"))
+    placed = out.get("placed") or {}
+    if not out.get("ok") or (placed.get("revisionGuid") or "").strip("{}").upper() != c["revisionGuid"]:
+        return fail("not_placed", out.get("error") or "Altium did not confirm the part.", "Look at the sheet before trying again.", component=brief(c), placed=placed)
+    if save and not out.get("saved"):
+        return fail("not_saved", "The part is on the open sheet, but Altium did not save the file.", "Save it with altium_save.", component=brief(c), placed=placed)
+    if save and not any(p["designator"] == placed.get("designator") and p["revisionGuid"] == c["revisionGuid"] for p in schfile.read_sheet(args["sheet"])):
+        return fail("not_in_file", "Altium saved the sheet, but the part is not in the file.", "Look at the sheet in Altium.", component=brief(c), placed=placed)
+    return {"placed": placed, "saved": save, "verified": save, "component": brief(c),
             "_hint": "Wire it with altium_sch_connect; altium_annotate numbers a '?' designator."}
 
 

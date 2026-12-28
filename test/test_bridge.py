@@ -1,12 +1,10 @@
 """Run: python3 test/test_bridge.py. Starts the real server on a made-up workspace; Altium is not needed."""
-import http.server
 import json
 import os
 import sqlite3
 import subprocess
 import sys
 import tempfile
-import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -16,20 +14,6 @@ sys.path.insert(0, HERE)
 import fixture                                                       # noqa: E402
 from fixture import guid                                             # noqa: E402
 
-AB = {"reply": {}, "seen": []}
-
-
-class FakeAdomBridge(http.server.BaseHTTPRequestHandler):
-    def do_POST(self):
-        AB["seen"].append((json.loads(self.rfile.read(int(self.headers["Content-Length"]))), dict(self.headers)))
-        body = json.dumps(AB["reply"]).encode()
-        self.send_response(200)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *a):
-        pass
 
 
 class Bridge(unittest.TestCase):
@@ -37,9 +21,7 @@ class Bridge(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.index = fixture.build(cls.tmp.name)
-        cls.ab = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeAdomBridge)
-        threading.Thread(target=cls.ab.serve_forever, daemon=True).start()
-        env = {**os.environ, "ALTIUMWS_PROGRAMDATA": cls.tmp.name, "ADOM_DIRECT_API_URL": "http://127.0.0.1:%d" % cls.ab.server_address[1], "ADOM_BRIDGE_TOKEN": "t"}
+        env = {**os.environ, "ALTIUMWS_PROGRAMDATA": cls.tmp.name}
         cls.proc = subprocess.Popen([sys.executable, os.path.join(HERE, "..", "bridge", "server.py"), "--port", "0"], env=env, stdout=subprocess.PIPE, text=True)
         cls.port = int(cls.proc.stdout.readline().rsplit(":", 1)[1])
 
@@ -48,8 +30,6 @@ class Bridge(unittest.TestCase):
         cls.proc.kill()
         cls.proc.wait()
         cls.proc.stdout.close()
-        cls.ab.shutdown()
-        cls.ab.server_close()
         cls.tmp.cleanup()
 
     def call(self, verb, headers=None, **args):
@@ -163,24 +143,6 @@ class Bridge(unittest.TestCase):
         self.assertEqual(os.path.dirname(r["footprint"]["savedTo"]), out)
         self.assertEqual(os.listdir(out), ["PCC-SC-70-6-1_SC-70-6.PcbLib"])
         self.assertIn("skipped", next(m for m in self.call("model_files", id="INA190A1IDCKR", outputDir=out)["models"] if m["kind"] == "footprint"))
-
-    def place(self, **reply):
-        AB["reply"], AB["seen"] = reply, []
-        return self.call("place", {"X-Adom-Caller-Thread": "tests"}, id="INA190A1IDCKR", sheet="C:/a.SchDoc", x=1000, foregroundReason="the user asked for it")
-
-    def test_place(self):
-        AB["seen"] = []
-        self.assertEqual(self.call("place", id="INA190A1IDCKR", sheet="C:/a.SchDoc")["errorCode"], "foreground_reason_required")
-        self.assertEqual(AB["seen"], [])
-        good = {"designator": "U?", "itemGuid": "{%s}" % guid("CMP-3-1INA190A1IDCKR").lower()}
-        self.assertTrue(self.place(success=True, placed=good)["verified"])
-        sent, headers = AB["seen"][0]
-        self.assertEqual((sent["command"], sent["args"]["x"]), ("altium_workspace_place", 1000))
-        self.assertEqual({k.lower(): v for k, v in headers.items()}["x-adom-caller-thread"], "tests")
-        self.assertTrue(self.place(success=True, output=json.dumps({"placed": good}))["verified"])
-        self.assertEqual(self.place(success=True, placed={"itemGuid": guid("other")})["errorCode"], "wrong_part_placed")
-        r = self.place(success=False, errorCode="pick_not_found", error="x", results=["a", "b"])
-        self.assertEqual((r["errorCode"], r["altium"]["results"]), ("pick_not_found", ["a", "b"]))
 
     def test_index_changes_are_picked_up_and_the_file_is_never_written(self):
         with open(self.index, "rb") as f:

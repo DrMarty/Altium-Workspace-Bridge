@@ -26,7 +26,7 @@ workspace already has it. A part that is there carries an approved maker and MPN
 | Parts that use a footprint or symbol | `altiumws_where_used {"model":"RESC1005X40N"}` |
 | Missing datasheets, makers, supplier numbers; duplicates | `altiumws_audit {}` |
 | The .SchLib / .PcbLib behind a part | `altiumws_model_files {"id":"...","outputDir":"C:/work/lib"}` |
-| Put a part on a sheet (experimental) | `altiumws_place` |
+| Put a part on a sheet (needs the extension) | `altiumws_place {"id":"INA190A1IDCKR","sheet":"C:/proj/Main.SchDoc","x":3000,"y":2000,"designator":"U1"}` |
 | Read the workspace as it is now (needs the extension) | `altiumws_live_read {"command":"WorkspaceStatus"}` |
 | Is the Altium extension installed? Install or remove it | `altiumws_extension {"action":"status"}` |
 | Every verb, with arguments | `altiumws_describe {}` |
@@ -43,10 +43,13 @@ workspace already has it. A part that is there carries an approved maker and MPN
   not. Always pass voltage, tolerance and dielectric when you know them.
 - **`check_design` reads saved files.** Save in Altium first.
 - **Live stock and price** are not in the index. Take the maker and MPN from `altiumws_component` to `adom-parts-search`.
-- **`altiumws_place` is experimental**: Altium's click-based placement failed in both live tries on Altium Designer Develop 26.
-  It never reports success without checking the placed part's GUID. If it fails, ask the user to drag the part from the
-  Components panel. It needs the user's screen for 1 to 3 minutes, so ask before using it.
+- **`altiumws_place` loads the part by ID inside Altium**: no panel, no clicks, and Altium stays in the background. It opens
+  the sheet when needed, saves the whole sheet unless `save` is false, and reports `verified` only after finding the part in
+  the saved file. It refuses a designator that is already on that sheet. Wiring is a separate step.
+- **Placeholder text on a placed part** ("CommentString", "MPNString") comes from the workspace component itself. Report it as a
+  library fault; do not correct it on the sheet.
 - **The live verbs need the extension**: with that Altium closed and the user's agreement, `altiumws_extension
   {"action":"install"}`; then once per Altium session `altium_run_command {"command":"AdomWorkspace:Start"}`.
 - **Two Altiums open**: name one with `instance` (`AD26`, `ADDevelop` or a pid) in the live verbs.
-- **Writes are limited to test items** (`ADOM-TEST-...`) and are dry runs unless `commit` is true. Ask before each one.
+- **Writes to the workspace accept only test items for now** (`ADOM-TEST-...`), a guardrail until the review step exists.
+  Creating and uploading are dry runs unless `commit` is true. Ask before each one.

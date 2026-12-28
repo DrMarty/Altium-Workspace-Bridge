@@ -51,3 +51,8 @@ Diagram: [docs/architecture.html](docs/architecture.html).
 
 `build-extension.sh debug` makes a build that picks up new commands without restarting Altium (`update-extension.sh`).
 The release build has none of that code.
+
+## Licence
+
+[MIT](LICENSE). The extension is built on Altium's sample framework, also MIT: see
+[extension/LICENSE-altium-samples](extension/LICENSE-altium-samples).

@@ -373,19 +373,19 @@ def place(args, caller):
 
 @verb("Read from the workspace itself, through the AdomWorkspace extension in the running Altium: connection and rights, one component as it is now, lifecycle definitions.",
       {"command": "WorkspaceStatus (default), InspectComponent, InspectRevision, DownloadRevision, ListProjects or LifeCycles", "guid": "InspectComponent: item GUID (itemGuid in other replies); InspectRevision: revision GUID",
-       "name": "InspectComponent: item name, when no guid", "vault": "workspace GUID, only when several are connected", "match": "ListProjects: part of the project name"},
+       "name": "InspectComponent: item name, when no guid", "vault": "workspace GUID, only when several are connected", "match": "ListProjects: part of the project name", "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
       {"command": "string", "data": "the workspace's answer"}, {"command": "InspectComponent", "guid": "<itemGuid>"},
       pitfalls=("Needs the extension installed and loaded once per Altium session (AdomWorkspace:Start).",), related=("component", "status"))
 def live_read(args, caller):
     command = args.get("command") or "WorkspaceStatus"
     sent = {k: args[a] for k, a in (("Guid", "guid"), ("Hrid", "name"), ("Vault", "vault"), ("Match", "match")) if args.get(a)}
-    return {"command": command, "data": live.ask(command, sent)}
+    return {"command": command, "data": live.ask(command, sent, instance=args.get("instance"))}
 
 
 @verb("Create one test component (ADOM-TEST-...) in the workspace, modelled on an existing part. A dry run unless commit is true.",
       {"source": "itemGuid of the part to model it on", "name": "ADOM-TEST- plus up to 20 capitals or digits", "vault": "workspace GUID (required)",
        "symbol": "optional: revision GUID of an ADOM-TEST- symbol to use instead", "footprint": "optional: same for the footprint",
-       "commit": "true to create it; ask the user first"},
+       "commit": "true to create it; ask the user first", "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
       {"committed": "bool", "plan": "what is or would be sent"}, pitfalls=("After a timeout, read the plan's itemGuid back before trying again.",),
       related=("live_read",), risk="write")
 def create_test_component(args, caller):
@@ -395,7 +395,7 @@ def create_test_component(args, caller):
 
 @verb("Upload one test symbol or footprint (ADOM-TEST-...) to the workspace. A dry run unless commit is true.",
       {"source": "revision GUID of an existing symbol or footprint, for folder and lifecycle", "name": "ADOM-TEST- plus up to 30 capitals, digits or hyphens",
-       "file": "Windows path of a .SchLib or .PcbLib that holds only this item", "vault": "workspace GUID (required)", "commit": "true to upload it; ask the user first"},
+       "file": "Windows path of a .SchLib or .PcbLib that holds only this item", "vault": "workspace GUID (required)", "commit": "true to upload it; ask the user first", "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
       {"committed": "bool", "plan": "what is or would be sent"}, pitfalls=("After a timeout, read the plan's revisionGuid back before trying again.",),
       related=("create_test_component", "live_read"), risk="write")
 def create_test_model(args, caller):
@@ -404,11 +404,11 @@ def create_test_model(args, caller):
 
 
 @verb("Link parts already placed on an open sheet to a workspace component revision. Changes the open sheet only; save it afterwards.",
-      {"sheet": "Windows path of the open .SchDoc", "designators": "R1,R2", "component": "component revision GUID", "vault": "workspace GUID (required)"},
+      {"sheet": "Windows path of the open .SchDoc", "designators": "R1,R2", "component": "component revision GUID", "vault": "workspace GUID (required)", "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
       {"linked": "[{designator, itemGuid, revisionGuid}]"}, related=("check_design",), risk="write")
 def link_parts(args, caller):
     need(args, "sheet", "designators", "component", "vault")
-    out = live.ask("LinkParts", {k: args[k.lower()] for k in ("Sheet", "Designators", "Component", "Vault")}, 55, writing=True)
+    out = live.ask("LinkParts", {k: args[k.lower()] for k in ("Sheet", "Designators", "Component", "Vault")}, 55, writing=True, instance=args.get("instance"))
     if not out.get("ok"):
         return fail("not_all_linked", "Some of the named parts were not found on the sheet.", "Check the designators.", linked=out.get("linked"))
     return {"linked": out["linked"], "_hint": "Save the sheet (altium_save)."}
@@ -424,7 +424,7 @@ PROJECT_ACTIONS = {"create": ("CreateTestProject", ("description", "repository",
 @verb("Create a test project (ADOM-TEST-...) in the workspace, check it out, commit files to it, or change its description. Other projects are refused.",
       {"action": "create | start | commit | push | checkout | describe | move | history", "name": "ADOM-TEST- plus up to 30 capitals, digits or hyphens", "vault": "workspace GUID (required)",
        "description": "create, describe", "repository": "create: repository GUID from live_read ListProjects", "commit": "create, move: true to do it; otherwise a dry run",
-       "folder": "start, commit, push, checkout, history: folder under %LOCALAPPDATA%\\AdomWorkspace\\test", "files": "commit: a.PrjPcb,b.SchDoc", "file": "history: one file name", "message": "commit: the comment"},
+       "folder": "start, commit, push, checkout, history: folder under %LOCALAPPDATA%\\AdomWorkspace\\test", "files": "commit: a.PrjPcb,b.SchDoc", "file": "history: one file name", "message": "commit: the comment", "instance": "which Altium, by folder name (AD26) or pid; needed when several have the extension loaded"},
       {"result": "what Altium reported"}, pitfalls=("Read the project back (checkout into a new folder) to confirm a commit.",),
       related=("live_read",), risk="write")
 def test_project(args, caller):
@@ -439,7 +439,7 @@ def test_project(args, caller):
                 sent["Commit"] = "true"
         elif args.get(k):
             sent[k.capitalize()] = args[k]
-    out = live.ask(command, sent, 55, writing=command in live.WRITES)
+    out = live.ask(command, sent, 55, writing=command in live.WRITES, instance=args.get("instance"))
     if not out.get("ok"):
         return fail("workspace_refused", str(out.get("error") or "no reason given"), "List the projects (live_read ListProjects) to see what exists.", result=out)
     return {"result": out}
@@ -449,7 +449,7 @@ def send_test(command, args, **more):
     sent = {"Source": args["source"], "Name": args["name"], "Vault": args["vault"], **{k: args[a] for k, a in more.items() if args.get(a)}}
     if args.get("commit") is True:
         sent["Commit"] = "true"
-    out = live.ask(command, sent, 55, writing=True)
+    out = live.ask(command, sent, 55, writing=True, instance=args.get("instance"))
     if not out.get("ok"):
         return fail("workspace_refused", "; ".join(out.get("problems") or ["no reason given"]), "Read plan.itemGuid back to confirm nothing was created.", plan=out.get("plan"))
     return {"committed": out["committed"], "plan": out["plan"]}

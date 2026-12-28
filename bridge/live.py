@@ -4,6 +4,7 @@ import os
 import re
 import threading
 
+import extension
 from library import LibraryError
 
 PIPES = "\\\\.\\pipe\\"
@@ -57,18 +58,32 @@ def read_reply(stream):
     raise LibraryError("live_no_answer", "Altium closed the connection before it finished.", "Check that Altium is still running, then try again.")
 
 
-def ask(command, args, timeout=45, writing=False):
+def pick(names, instance, processes):
+    """The pipe of the Altium meant by a pid or an installation folder name. With several loaded, never a guess."""
+    found = [(int(NAME.match(n)[1]), n) for n in names]
+    where = {pid: re.split(r"[\\\\/]", path)[-2] for pid, path in processes if path}
+    if instance not in (None, ""):
+        found = [(pid, n) for pid, n in found if str(instance).lower() in (str(pid), where.get(pid, "").lower())]
+    if len(found) == 1:
+        return found[0][1]
+    known = ", ".join("%s (pid %d)" % (where.get(int(NAME.match(n)[1]), "Altium"), int(NAME.match(n)[1])) for n in names)
+    if not found:
+        raise LibraryError("no_such_instance", "No Altium called %r has the extension loaded." % instance,
+                           "Loaded in: %s. In another one, run altium_run_command {\"command\": \"AdomWorkspace:Start\", \"instance\": \"...\"} first." % known)
+    raise LibraryError("live_several", "%d copies of Altium have the extension loaded: %s." % (len(found), known), "Say which one with instance: its name or pid.")
+
+
+def ask(command, args, timeout=45, writing=False, instance=None):
     line, names = request_line(command, args, writing), pipes()
     if not names:
         raise LibraryError("live_not_loaded", "The AdomWorkspace extension is not loaded in Altium.",
                            "Run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per Altium session. Not installed yet: altiumws_extension {\"action\": \"install\"}.")
-    if len(names) > 1:
-        raise LibraryError("live_several", "%d copies of Altium have the extension loaded." % len(names), "Close all but one.")
+    pipe = pick(names, instance, extension.running() if len(names) > 1 or instance not in (None, "") else [])
     box = {}
 
     def work():
         try:
-            with open(PIPES + names[0], "r+b", buffering=0) as p:
+            with open(PIPES + pipe, "r+b", buffering=0) as p:
                 p.write((line + "\n").encode("utf-8"))
                 box["reply"] = read_reply(p)
         except Exception as e:                      # handed to the waiting thread

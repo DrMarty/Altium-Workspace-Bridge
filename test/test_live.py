@@ -43,6 +43,14 @@ class Live(unittest.TestCase):
         self.assertEqual(self.code(live.request_line, "CommitTestProject", {"Name": "ADOM-TEST-1"}), "unknown_command")
         self.assertEqual(self.code(live.read_reply, io.BytesIO(b"half")), "live_no_answer")
 
+    def test_which_altium(self):
+        a, b = "AdomWorkspace.11", "AdomWorkspace.HotReload.22"
+        procs = [(11, r"C:\Program Files\Altium\AD26\X2.EXE"), (22, r"D:\Altium\ADDevelop\X2.EXE")]
+        self.assertEqual(live.pick([a], None, []), a)
+        self.assertEqual((live.pick([a, b], "ad26", procs), live.pick([a, b], 22, procs)), (a, b))
+        self.assertEqual(self.code(live.pick, [a, b], None, procs), "live_several")
+        self.assertEqual(self.code(live.pick, [a], "ADDevelop", procs), "no_such_instance")
+
     def test_not_loaded(self):
         self.assertEqual(self.code(live.ask, "WorkspaceStatus", {}), "live_not_loaded")
 

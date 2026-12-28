@@ -2,9 +2,9 @@
 # Test, build and install the working copy on this PC. Publishes nothing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 test/test_bridge.py 2>&1 | tail -3
-python3 test/test_live.py 2>&1 | tail -3
-python3 test/test_extension.py 2>&1 | tail -3
+for t in test/test_*.py; do python3 "$t" 2>&1 | tail -3; done
+
+
 scripts/build.sh
 python3 -I -m http.server 47392 --bind 127.0.0.1 --directory dist >/dev/null 2>&1 &
 SERVER=$!; trap 'kill $SERVER' EXIT

@@ -41,7 +41,7 @@ def registry_builds():
 
 
 def running():
-    """Full paths of the running X2.EXE processes; None for one whose path Windows does not give."""
+    """[(pid, full path)] of the running X2.EXE processes; the path is None when Windows does not give it."""
     import ctypes
     from ctypes import wintypes as w
 
@@ -72,7 +72,7 @@ def running():
                     if k.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)):
                         path = buf.value
                     k.CloseHandle(h)
-                found.append(path)
+                found.append((e.pid, path))
             more = k.Process32NextW(snap, ctypes.byref(e))
     finally:
         k.CloseHandle(snap)
@@ -108,7 +108,7 @@ def same(a, b):
 
 def survey(builds=None, exes=None, program_data=None):
     builds = registry_builds() if builds is None else builds
-    exes = running() if exes is None else exes
+    exes = [path for _, path in running()] if exes is None else exes
     program_data = program_data or os.environ.get("ProgramData", r"C:\ProgramData")
     out = []
     for b in builds:

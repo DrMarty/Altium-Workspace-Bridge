@@ -48,4 +48,5 @@ workspace already has it. A part that is there carries an approved maker and MPN
   Components panel. It needs the user's screen for 1 to 3 minutes, so ask before using it.
 - **The live verbs need the extension**: with that Altium closed and the user's agreement, `altiumws_extension
   {"action":"install"}`; then once per Altium session `altium_run_command {"command":"AdomWorkspace:Start"}`.
+- **Two Altiums open**: name one with `instance` (`AD26`, `ADDevelop` or a pid) in the live verbs.
 - **Writes are limited to test items** (`ADOM-TEST-...`) and are dry runs unless `commit` is true. Ask before each one.

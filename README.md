@@ -30,7 +30,7 @@ closed. It backs up Altium's extension list first. Two builds are included, one 
 | Altium Designer | Build | Checked |
 |---|---|---|
 | 26.12 and later | net10.0 | runs in Develop 26.12.2 |
-| 26.1 to 26.11 | net8.0 | compiles against 26.10.1, which starts with it installed; its commands have not been run yet |
+| 26.1 to 26.11 | net8.0 | runs in 26.10.1 |
 
 ## Limits
 

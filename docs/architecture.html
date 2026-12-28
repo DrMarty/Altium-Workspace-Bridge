@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Altium Workspace Bridge architecture</title>
+<meta name="claude:search" content="Architecture diagram of the Altium Workspace Bridge: how an AI in Adom reaches an Altium workspace through Altium Designer. Shows the offline library index, the live named-pipe route, where sign-in stays, and which parts are new. Black and white with mint for the new parts. Also a system diagram or data-flow diagram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f4f4f4);--box:light-dark(#fff,#161616);--zone:light-dark(#f1f1f1,#1e1e1e);--mint:#b8f5d0;--line:light-dark(#0b0b0b,#b8f5d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1160px;margin:auto;padding:32px max(16px,4vw) 48px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,46px);max-width:20ch}h2{font-size:22px;margin-bottom:8px}
+p{max-width:68ch;margin:12px 0}
+figure{margin:24px 0 0}.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:760px;height:auto}
+figcaption{margin-top:12px;max-width:75ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px;margin-top:40px}
+ol,ul{margin:0;padding-left:20px}li{margin:6px 0}code{overflow-wrap:anywhere;font-size:.92em}
+</style></head><body><main>
+<h1>Altium keeps the sign-in; Adom sends it requests</h1>
+<p>The Workspace Bridge never contacts the workspace itself. It either reads the library index that Altium keeps on the PC, or asks the running Altium to act through its own connection.</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 1000 850" role="img" aria-label="Requests go from the AI through Adom Bridge to the Altium Workspace bridge, which reads Altium's local index or asks an extension inside Altium Designer. Only Altium talks to the workspace." font-family="Inter,system-ui,sans-serif" font-size="14" fill="var(--ink)">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker></defs>
+<g fill="var(--zone)"><rect x="10" y="10" width="980" height="130" rx="10"/><rect x="10" y="170" width="980" height="500" rx="10"/><rect x="10" y="720" width="980" height="120" rx="10"/></g>
+<g font-weight="600" font-size="15"><text x="28" y="36">Adom workspace</text><text x="28" y="198">Windows PC</text><text x="28" y="748">Altium cloud</text></g>
+<g fill="var(--box)" stroke="var(--ink)" stroke-width="1.5">
+<rect x="40" y="58" width="130" height="60" rx="6"/><rect x="290" y="58" width="150" height="60" rx="6"/><rect x="570" y="58" width="210" height="60" rx="6"/>
+<rect x="570" y="200" width="210" height="60" rx="6"/><rect x="650" y="330" width="310" height="80" rx="6"/>
+<rect x="40" y="530" width="210" height="100" rx="6"/><rect x="340" y="480" width="620" height="170" rx="6"/><rect x="710" y="530" width="230" height="100" rx="6"/>
+<rect x="340" y="750" width="620" height="70" rx="6"/></g>
+<g fill="var(--mint)" stroke="var(--ink)" stroke-width="1.5"><rect x="40" y="330" width="380" height="80" rx="6"/><rect x="360" y="530" width="240" height="100" rx="6"/></g>
+<g text-anchor="middle" font-weight="600">
+<text x="105" y="93">You</text><text x="365" y="93">AI agent</text><text x="675" y="85">adom-bridge</text><text x="675" y="224">Adom Bridge</text>
+<text x="805" y="364">Altium bridge</text><text x="145" y="565">Library index</text><text x="825" y="565">Altium SDK and session</text><text x="650" y="780">Your organisation's workspace</text>
+<g fill="#0b0b0b"><text x="230" y="364">Altium Workspace bridge</text><text x="480" y="565">AdomWorkspace extension</text></g></g>
+<text x="356" y="505" font-weight="600">Altium Designer</text>
+<g text-anchor="middle" font-size="13">
+<text x="675" y="104">command line</text><text x="675" y="244">picks the bridge by verb name</text><text x="805" y="388">existing; drives Altium's windows</text>
+<text x="145" y="588">SQLite file that Altium</text><text x="145" y="606">keeps in ProgramData</text><text x="825" y="588">signed in as you,</text><text x="825" y="606">with your permissions</text>
+<text x="650" y="803">components, symbols, footprints, projects (Git)</text>
+<g fill="#0b0b0b"><text x="230" y="388">search, checks, live reads, installer</text><text x="480" y="588">runs one listed command</text><text x="480" y="606">at a time</text></g></g>
+<g fill="none" stroke="var(--line)" stroke-width="2" marker-end="url(#a)">
+<path d="M170 88H288"/><path d="M440 88H568"/><path d="M675 118V198"/><path d="M620 260V292H230V328"/><path d="M730 260V292H805V328"/>
+<path d="M145 410V528"/><path d="M340 595H252"/><path d="M805 410V478"/><path d="M600 580H708"/><path d="M825 630V748" marker-start="url(#a)"/></g>
+<path d="M380 410V445H480V528" fill="none" stroke="var(--line)" stroke-width="4" marker-end="url(#a)"/>
+<g font-size="13"><text x="229" y="80" text-anchor="middle">asks, approves</text><text x="504" y="80" text-anchor="middle">runs a verb</text><text x="687" y="160">verb and JSON arguments</text>
+<text x="425" y="284" text-anchor="middle">altiumws_… over local HTTP</text><text x="818" y="296">altium_…</text>
+<text x="157" y="465">reads a copy</text><text x="296" y="586" text-anchor="middle">syncs</text><text x="492" y="438">named pipe, only the</text><text x="492" y="455">same Windows user</text>
+<text x="817" y="440">starts Altium,</text><text x="817" y="457">loads the extension</text><text x="655" y="571" text-anchor="middle">SDK calls</text><text x="813" y="702" text-anchor="end">Altium's own connection; no 365 API key needed</text></g>
+</svg></div>
+<figcaption>Mint marks what this project adds. Only Altium crosses from the PC to the workspace, so no password or token passes through Adom.</figcaption></figure>
+<div class="cols">
+<section><h2>Library questions use the index</h2><ol><li>The bridge copies Altium's SQLite index and reads the copy.</li><li>Search, BOM matching, design checks and audits are answered from it.</li><li>This works while Altium is closed, and is as fresh as Altium's last sync.</li></ol></section>
+<section><h2>Live requests go through Altium</h2><ol><li>The extension is loaded once per Altium session.</li><li>The bridge sends one named command through the pipe.</li><li>The extension runs it on Altium's own SDK and returns the result.</li></ol></section>
+<section><h2>Writes are held back</h2><ul><li>Only items named <code>ADOM-TEST-…</code> can be written today.</li><li>Creating or uploading an item is a dry run unless the request says to commit.</li><li>Uploading real components, with a review of each batch first, is still to be built.</li></ul></section>
+<section><h2>Two Altium versions, two builds</h2><ul><li>Altium 26.1 to 26.11 uses the .NET 8 build; it has been run on 26.10.</li><li>Altium 26.12 onwards uses the .NET 10 build; it has been run on Develop 26.12.</li><li>With both open, a request must name the one it is for.</li></ul></section>
+</div></main></body></html>

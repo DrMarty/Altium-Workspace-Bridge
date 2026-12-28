@@ -1,13 +1,13 @@
 {
   "title": "Adom Workspace Bridge",
-  "createdBy": "Altium Workspace Bridge project",
+  "createdBy": "MartyPM / Altium Workspace Bridge project",
   "released": "2026-12-28",
   "help": "https://github.com/DrMarty/Altium-Workspace-Bridge",
   "short": "Connects the AI assistant in Adom to your Altium workspace, to look up components and place them on your schematics.",
   "long": [
     "Connects the AI assistant in Adom to the Altium workspace you are signed in to.",
     "WHAT IT DOES: On request, the assistant looks up components, folders, lifecycles and projects in the workspace, and places workspace components on a schematic sheet with their symbol, footprint, parameters and workspace link.",
-    "WHAT IT CHANGES: The schematic sheet you ask it to work on. In the workspace itself, this version can only create and change test items named ADOM-TEST-.",
+    "WHAT IT CHANGES: Only what you ask it to: the schematic sheet it places components on, and the workspace items you ask it to add or update.",
     "YOUR ACCOUNT: It works through Altium's own connection, with your permissions. It does not read your password or sign-in token, and accepts requests only from your own Windows account on this PC. The workspace data it looks up goes to the assistant.",
     "HOW TO USE IT: There is no menu or panel. Ask the assistant in Adom, for example: \"Do we have a 100 nF 0402 capacitor in our workspace?\"",
     "TO REMOVE IT: Uninstall it here, or ask the assistant. Your designs and workspace are not affected."

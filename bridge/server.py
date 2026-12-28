@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import extension                                 # noqa: E402
 import live                                      # noqa: E402
 import schfile                                   # noqa: E402
 from library import LibraryError, Store, installations, norm_mpn   # noqa: E402
@@ -454,9 +455,35 @@ def send_test(command, args, **more):
     return {"committed": out["committed"], "plan": out["plan"]}
 
 
-@verb("Called by Adom Bridge when this bridge is removed. It keeps nothing outside its own folder.")
+@verb("Install, update or remove the Altium extension that the live verbs need, or list the Altium installations and whether each has it.",
+      {"action": "status (default) | install | remove", "install": "which Altium, as status lists it; needed when several could take it"},
+      {"installations": "status: [{install, name, version, hostsNet, supported, running, registered, installedVersion}]", "changed": "install, remove: bool"},
+      {"action": "status"},
+      pitfalls=("That Altium must be closed for install and remove. This verb never closes it.",
+                "After installing, start Altium and run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per session."),
+      related=("live_read",), risk="write")
+def _extension(args, caller):
+    action = args.get("action") or "status"
+    if action not in ("status", "install", "remove"):
+        return fail("bad_argument", "No action named %r." % action, "Use status, install or remove.")
+    items = extension.survey()
+    if action == "status":
+        return {"installations": items, "bundledBuilds": extension.bundled(), "version": VERSION}
+    item = extension.choose(items if action == "install" else [{**i, "supported": bool(i["listFile"] and i["registered"])} for i in items], args.get("install"))
+    return {**extension.change(action, item, VERSION + ".0"),
+            "_hint": "Start Altium, then altium_run_command {\"command\": \"AdomWorkspace:Start\"}." if action == "install" else None}
+
+
+@verb("Called by Adom Bridge when this bridge is removed. Takes the extension out of every Altium that is closed.")
 def uninstall(args, caller):
-    return {"removed": [], "_hint": "Nothing to clean up. Altium's own files were never changed."}
+    removed, left = [], []
+    for item in extension.survey() if os.name == "nt" else []:
+        if item["registered"] or item["filesPresent"]:
+            try:
+                removed.append(extension.change("remove", item, None)["install"])
+            except LibraryError as e:
+                left.append({"install": item["install"], "reason": str(e)})
+    return {"removed": removed, "left": left, "_hint": "Close Altium and run altiumws_extension {\"action\": \"remove\"} before removing this bridge." if left else None}
 
 
 # ---- server ------------------------------------------------------------------------------------

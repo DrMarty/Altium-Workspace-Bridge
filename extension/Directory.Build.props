@@ -43,5 +43,8 @@
     <Deterministic>true</Deterministic>
     <!-- Samples share one solution: keep their obj/bin apart and builds incremental. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Adom: nothing of the PC that built it goes into the files. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
 </Project>

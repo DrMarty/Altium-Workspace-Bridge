@@ -51,7 +51,7 @@
     <!-- HotModule="true": hot-reloaded from its build output in Debug, a normal reference otherwise. -->
     <ProjectReference Include="$(SampleDir)$(SampleName).Impl\$(SampleName).Impl.csproj" HotModule="true" />
 
-    <Compile Include="$(_FrameworkDir)shim\PluginServerModule.cs;$(_FrameworkDir)shim\Commands.cs;$(_FrameworkDir)shim\Implementation.cs" Link="Framework\%(Filename)%(Extension)" />
+    <Compile Include="$(_FrameworkDir)shim\PluginServerModule.cs;$(_FrameworkDir)shim\Commands.cs;$(_FrameworkDir)shim\Implementation.cs;$(_FrameworkDir)shim\CommandPipe.cs" Link="Framework\%(Filename)%(Extension)" />
     <Compile Include="$(_FrameworkDir)shim\Panel.cs" Link="Framework\Panel.cs" Condition="'$(SampleHasPanel)' == 'true'" />
     <Compile Include="$(_FrameworkDir)shim\ReportOutput.cs" Link="Framework\ReportOutput.cs" Condition="'$(SampleHasOutputer)' == 'true'" />
 
@@ -103,10 +103,8 @@
     <Warning Text="Could not read the .NET version Altium Designer hosts from $(_AltiumRuntimeConfig): building for $(AltiumTargetFramework). Set AltiumSystemDir (local.props) to the System folder of the installation." />
   </Target>
 
-  <!-- Adom: the module is built in Linux but loaded by Altium on Windows, so the Windows path is compiled in.
-       MSBuild on Linux flips backslashes in anything it writes, so build-extension.sh writes the source file. -->
-  <Target Name="AdomWindowsModulePath" AfterTargets="AltiumHotReloadModule" Condition="'$(SampleRole)' == 'Shim' and '$(Configuration)' == 'Debug'">
-    <Error Condition="!Exists('$(AdomModulePathSource)')" Text="Build with scripts/build-extension.sh, which supplies AdomModulePathSource." />
-    <Copy SourceFiles="$(AdomModulePathSource)" DestinationFiles="$(IntermediateOutputPath)HotReloadBuild.g.cs" />
+  <!-- Adom: a debug shim finds its module in the current user's AppData\Local, instead of the path of the PC that built it. -->
+  <Target Name="AdomModulePath" AfterTargets="AltiumHotReloadModule" Condition="'$(SampleRole)' == 'Shim' and '$(Configuration)' == 'Debug'">
+    <Copy SourceFiles="$(_FrameworkDir)shim\DevModulePath.cs" DestinationFiles="$(IntermediateOutputPath)HotReloadBuild.g.cs" />
   </Target>
 </Project>

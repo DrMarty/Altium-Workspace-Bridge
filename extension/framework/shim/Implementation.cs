@@ -21,8 +21,14 @@ internal static class Implementation
     public static string Status() => _host.Status(collect: true);
 #else
     /// <summary>Call once, on AD's UI thread (InitializeCommands). Debug builds call OnLoad on every reload instead.</summary>
-    public static void Start() =>
+    public static void Start()
+    {
         AdSamples.HotEntry.OnLoad(new Dictionary<string, object> { ["Origin"] = "Host" });
+        _pipe = new CommandPipe(SampleInfo.Name, (command, parameters, log) => // Adom
+            AdSamples.HotEntry.Invoke(command, parameters, new Dictionary<string, object> { ["Origin"] = "Pipe", ["Log"] = log }));
+    }
+
+    private static CommandPipe _pipe;
 
     public static string Invoke(string command, string parameters, object view) =>
         AdSamples.HotEntry.Invoke(command, parameters, new Dictionary<string, object> { ["Origin"] = "UI", ["Context"] = view });

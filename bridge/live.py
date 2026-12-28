@@ -7,7 +7,7 @@ import threading
 from library import LibraryError
 
 PIPES = "\\\\.\\pipe\\"
-NAME = re.compile(r"^AdomWorkspace\.HotReload\.(\d+)$")
+NAME = re.compile(r"^AdomWorkspace\.(?:HotReload\.)?(\d+)$")          # HotReload: a developer build
 END = "\x04"
 # The only commands this bridge will send. All of them read.
 READS = {"WorkspaceStatus": (), "InspectComponent": ("Guid", "Hrid", "Vault"), "InspectRevision": ("Guid", "Vault"), "LifeCycles": ("Vault",), "DownloadRevision": ("Guid", "Vault"), "ListProjects": ("Match",), "ListFolders": ("Vault",), "TestProjectHistory": ("Name", "Folder", "File", "Vault")}
@@ -61,7 +61,7 @@ def ask(command, args, timeout=45, writing=False):
     line, names = request_line(command, args, writing), pipes()
     if not names:
         raise LibraryError("live_not_loaded", "The AdomWorkspace extension is not loaded in Altium.",
-                           "Run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per Altium session; install it first with scripts/install-extension.sh.")
+                           "Run altium_run_command {\"command\": \"AdomWorkspace:Start\"} once per Altium session. Not installed yet: altiumws_extension {\"action\": \"install\"}.")
     if len(names) > 1:
         raise LibraryError("live_several", "%d copies of Altium have the extension loaded." % len(names), "Close all but one.")
     box = {}
@@ -87,8 +87,8 @@ def ask(command, args, timeout=45, writing=False):
 
 
 def parse(lines, code):
-    if any("Reload deferred" in text for text in lines):
-        raise LibraryError("live_busy", "An earlier command is still open in Altium, so this one ran the old module and its answer is not used.",
+    if any("Reload deferred" in text or text.startswith("BUSY:") for text in lines):
+        raise LibraryError("live_busy", "An earlier command is still open in Altium, so the answer to this one is not used.",
                            "A message box is probably waiting: list Altium's windows with altium_window_info and look at any small one.")
     for text in reversed(lines):
         if text.startswith("{"):

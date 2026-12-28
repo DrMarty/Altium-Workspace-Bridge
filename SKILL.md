@@ -27,6 +27,8 @@ workspace already has it. A part that is there carries an approved maker and MPN
 | Missing datasheets, makers, supplier numbers; duplicates | `altiumws_audit {}` |
 | The .SchLib / .PcbLib behind a part | `altiumws_model_files {"id":"...","outputDir":"C:/work/lib"}` |
 | Put a part on a sheet (experimental) | `altiumws_place` |
+| Read the workspace as it is now (needs the extension) | `altiumws_live_read {"command":"WorkspaceStatus"}` |
+| Is the Altium extension installed? Install or remove it | `altiumws_extension {"action":"status"}` |
 | Every verb, with arguments | `altiumws_describe {}` |
 
 ## What to know
@@ -44,4 +46,6 @@ workspace already has it. A part that is there carries an approved maker and MPN
 - **`altiumws_place` is experimental**: Altium's click-based placement failed in both live tries on Altium Designer Develop 26.
   It never reports success without checking the placed part's GUID. If it fails, ask the user to drag the part from the
   Components panel. It needs the user's screen for 1 to 3 minutes, so ask before using it.
-- There are no verbs that create or change workspace components.
+- **The live verbs need the extension**: with that Altium closed and the user's agreement, `altiumws_extension
+  {"action":"install"}`; then once per Altium session `altium_run_command {"command":"AdomWorkspace:Start"}`.
+- **Writes are limited to test items** (`ADOM-TEST-...`) and are dry runs unless `commit` is true. Ask before each one.

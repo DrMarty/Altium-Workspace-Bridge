@@ -5,7 +5,9 @@ cd "$(dirname "$0")/.."
 VER=$(python3 -c 'import json;print(json.load(open("bridge/bridge.json"))["version"])')
 ZIP="altium-workspace-bridge-v$VER.zip"
 mkdir -p dist && rm -f dist/*.zip dist/manifest.json
-(cd bridge && zip -qX "../dist/$ZIP" server.py live.py library.py schfile.py bridge.json)
+[ -d dist/extension ] || { echo "ERROR: run scripts/build-extension.sh first"; exit 1; }
+(cd bridge && zip -qX "../dist/$ZIP" server.py live.py library.py schfile.py extension.py bridge.json)
+(cd dist && zip -qXr "$ZIP" extension)
 python3 - "$VER" "$ZIP" <<'PY'
 import hashlib,json,sys
 ver,name=sys.argv[1:]

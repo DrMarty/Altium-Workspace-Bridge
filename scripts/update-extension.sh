@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Rebuild and hand the running Altium the new commands. No restart, unless the shim itself changed.
+# Developers only: rebuild and hand an Altium that runs a debug build (build-extension.sh debug) the new commands. No restart.
+# Env: MODULE_DIR = AdomWorkspace/module in the Windows user's AppData/Local, as seen from here; NET (default net10.0).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scripts/build-extension.sh 2>&1 | grep -E 'error|OK:|ERROR' | sort -u
-M=/mnt/c/Users/User/AppData/Local/AdomWorkspace/module
-for f in deps.json pdb dll; do cp --no-preserve=all "dist/extension/module/AdomWorkspace.Impl.$f" "$M/"; done
-cmp dist/extension/module/AdomWorkspace.Impl.dll "$M/AdomWorkspace.Impl.dll" && echo "OK: module updated"
+: "${MODULE_DIR:?set MODULE_DIR, e.g. /mnt/c/Users/<you>/AppData/Local/AdomWorkspace/module}"
+scripts/build-extension.sh debug 2>&1 | grep -E 'error|ERROR' | sort -u || true
+src=dist/extension/${NET:-net10.0}/AdomWorkspace.Impl
+mkdir -p "$MODULE_DIR"; for f in pdb dll; do cp --no-preserve=all "$src.$f" "$MODULE_DIR/"; done
+cmp "$src.dll" "$MODULE_DIR/AdomWorkspace.Impl.dll" && echo "OK: module updated"
